@@ -52,8 +52,21 @@ var slip_level := 0.0
 var landing_reach := 0.0
 var touchdown := 0.0
 var surface_normal := Vector3.UP
-var view_frame := Basis.IDENTITY
-var view_yaw := 0.0
+const HULL_SHARE := .32
+@onready var optics: Camera3D = $OpticalSensor
+var exterior: Array[MeshInstance3D] = []
+var sensor_index: int
+var elevation_index: int
+var sensor_pose := Transform3D.IDENTITY
+var first_person := false
+var view_blend := 0.0
+var free_look := false
+var orbit_yaw := 0.0
+var orbit_pitch := 0.0
+var yaw_pending := 0.0
+var aim_pitch := 0.0
+var pitch_goal := 0.0
+var measured_speed := 0.0
 var planar := Vector3.ZERO
 var spring := Vector3.ZERO
 var spring_rate := Vector3.ZERO
@@ -78,24 +91,64 @@ var hydro_dip := 0.0
 func _ready() -> void:
     surface_normal = global_basis.y.normalized()
     up_direction = surface_normal
-    view_frame = global_basis.orthonormalized()
     stance_goal = stance_height_ratio
     blade_index = skeleton.find_bone("Rear_Stabilizers")
     floor_query.collision_mask = 1
     collapse.build(self, skeleton, legs)
-    # Keep Chase's mouse/wheel input. Transport its orbit with the ground
-    # instead of allowing the original world-Y follow loop to overwrite it.
+    sensor_index = skeleton.find_bone("Part_Hull_Front_Sensor_Eye")
+    elevation_index = skeleton.find_bone("Cannon_Pitch")
+    # Render layer 2 is private to the exterior view. The camera may
+    # interpolate through the model without revealing interior faces.
+    for mesh: MeshInstance3D in $XM2.find_children("*","MeshInstance3D",true,false):
+        mesh.layers = 2
+        exterior.append(mesh)
     if chase:
         chase.set_process.call_deferred(false)
+    else:
+        first_person = true
+        view_blend = 1.0
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+    _update_sensor()
+
+func _input(event: InputEvent) -> void:
+    # Chase still owns wheel zoom, capture and Escape. Consume motion
+    # before its legacy orbit handler receives it.
+    if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+        _look(event.screen_relative)
+        get_viewport().set_input_as_handled()
+
+func _look(motion: Vector2) -> void:
+    if free_look and not first_person:
+        orbit_yaw = wrapf(orbit_yaw-motion.x*.0031,-PI,PI)
+        orbit_pitch = clampf(orbit_pitch-motion.y*.0026,-1.45,1.42)
+    elif not collapse.busy():
+        yaw_pending = clampf(yaw_pending-motion.x*.0031,-TAU,TAU)
+        pitch_goal = clampf(pitch_goal-motion.y*.0026,deg_to_rad(-18),deg_to_rad(28))
+
+func _notification(what: int) -> void:
+    if what==NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+        free_look = false
 
 func _unhandled_key_input(event: InputEvent) -> void:
+    if event.physical_keycode==KEY_C:
+        free_look = event.pressed and not first_person
+        if free_look:
+            yaw_pending = 0.0
+            pitch_goal = aim_pitch
+        return
     if not event.pressed or event.echo:
         return
     match event.physical_keycode:
+        KEY_B:
+            if chase and not collapse.busy():
+                first_person = not first_person
+                free_look = false
         KEY_K:
             if collapse.down:
                 _recover()
             elif not collapse.busy():
+                first_person = false
+                yaw_pending = 0.0
                 legs.set_powered(false)
                 collapse.cut_power(velocity)
                 windup_left = 0.0
@@ -115,7 +168,11 @@ func _recover() -> void:
     if front.length_squared() < 0.001:
         front = Vector3.FORWARD
     global_basis = Basis.looking_at(front.normalized(),Vector3.UP)
-    view_frame = global_basis
+    roll_progress = 1.0
+    edge_slide = Vector3.ZERO
+    imbalance = 0.0
+    tip_angle = Vector2.ZERO
+    landing_reach = 0.0
     surface_normal = global_basis.y
     up_direction = surface_normal
     collapse.restart()
@@ -132,16 +189,63 @@ func camera_target() -> Vector3:
     return global_position + surface_normal * (1.16 + spring.y * 0.58)
 
 func _process(dt: float) -> void:
-    if not chase:
+    var w := 1.0-exp(-16.0*dt)
+    if not free_look:
+        orbit_yaw = lerp_angle(orbit_yaw,0.0,1.0-exp(-9.0*dt))
+        orbit_pitch = lerpf(orbit_pitch,0.0,1.0-exp(-9.0*dt))
+    if chase:
+        var orbit := global_basis*Basis(Vector3.UP,orbit_yaw)
+        chase.global_basis = chase.global_basis.orthonormalized().slerp(orbit,w).orthonormalized()
+        chase.center = chase.center.lerp(camera_target(),1.0-exp(-11.0*dt))
+        chase.global_position = chase.center
+        var elevation := clampf(-.37+aim_pitch+orbit_pitch,-1.42,.84)
+        chase.arm.rotation.x = lerpf(chase.arm.rotation.x,elevation,w)
+        chase.arm.spring_length = lerpf(chase.arm.spring_length,chase.distance,w)
+    var before := view_blend
+    view_blend = move_toward(view_blend,1.0 if first_person else 0.0,dt/.32)
+    if view_blend!=before:
+        # Dissolve the exterior before the transition crosses the armor.
+        var fade := smoothstep(.02,.63,view_blend)
+        optics.set_cull_mask_value(2,fade<1.0)
+        for mesh in exterior:
+            mesh.transparency = fade if fade<1.0 else 0.0
+    $HUD.visible = first_person and view_blend>=.92
+    if view_blend<=0.0 and chase:
+        if optics.current:
+            chase.camera.make_current()
         return
-    var w := 1.0 - exp(-16.0*dt)
-    view_yaw = lerp_angle(view_yaw,chase.yaw,w)
-    var orbit := (view_frame * Basis(Vector3.UP,view_yaw)).orthonormalized()
-    chase.global_basis = chase.global_basis.orthonormalized().slerp(orbit,w).orthonormalized()
-    chase.center = chase.center.lerp(camera_target(),1.0-exp(-11.0*dt))
-    chase.global_position = chase.center
-    chase.arm.rotation.x = lerpf(chase.arm.rotation.x,chase.elevation,w)
-    chase.arm.spring_length = lerpf(chase.arm.spring_length,chase.distance,w)
+    var t := smoothstep(0.0,1.0,view_blend)
+    var lens := sensor_pose
+    if chase:
+        var outside: Camera3D = chase.camera
+        lens = outside.global_transform.interpolate_with(sensor_pose,t)
+        optics.fov = lerpf(outside.fov,68.0,t)
+    optics.global_transform = lens.orthonormalized()
+    if not optics.current:
+        optics.make_current()
+
+func _update_sensor() -> void:
+    # Front eye pivot in the imported skeleton. Its glass extends 0.281 m
+    # forward of the pivot. Respect a wall between the pod and the lens.
+    var eye := skeleton.global_transform*skeleton.get_bone_global_pose(sensor_index)
+    sensor_pose = eye.translated_local(Vector3.FORWARD*.34)
+    var wall := probe(hull.global_position,sensor_pose.origin)
+    if not wall.is_empty():
+        sensor_pose.origin = wall.position+wall.normal*.08
+    sensor_pose.basis = (eye.basis*Basis(Vector3.RIGHT,aim_pitch*(1.0-HULL_SHARE))).orthonormalized()
+
+func _move_vector(stick: Vector3) -> Vector3:
+    var facing := global_basis if adhesion_active else air_frame
+    return facing*stick.limit_length()
+
+func _yaw_step(dt: float) -> float:
+    var step := yaw_pending*(1.0-exp(-16.0*dt))
+    if absf(yaw_pending)<.0001:
+        step = yaw_pending
+    var speed := 2.8*float(legs.lateral_stance_scale)
+    step = clampf(step,-speed*dt,speed*dt)
+    yaw_pending -= step
+    return step/dt + turn_input*1.72*float(legs.lateral_stance_scale)
 
 func _physics_process(dt: float) -> void:
     if collapse.down:
@@ -154,8 +258,7 @@ func _physics_process(dt: float) -> void:
         move.z = float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W))
         var raise_axis := float(Input.is_physical_key_pressed(KEY_R)) - float(Input.is_physical_key_pressed(KEY_F))
         stance_goal = clampf(stance_goal + raise_axis*dt*0.68,0.0,1.0)
-    var heading := (view_frame if adhesion_active else air_frame) * Basis(Vector3.UP,view_yaw)
-    drive(dt,heading * move.limit_length(),Input.is_physical_key_pressed(KEY_SHIFT))
+    drive(dt,_move_vector(move),Input.is_physical_key_pressed(KEY_SHIFT))
 
 func probe(a: Vector3,b: Vector3) -> Dictionary:
     floor_query.from = a
@@ -180,7 +283,6 @@ func _orient(next_up: Vector3, around_pod: bool = false) -> void:
     surface_normal = global_basis.y
     up_direction = surface_normal
     planar = (change*planar).slide(surface_normal)
-    view_frame = (change*view_frame).orthonormalized()
 
 func _follow_ground(center: Dictionary,travel: Vector3,dt: float) -> void:
     var up := surface_normal
@@ -331,9 +433,12 @@ func _surface_move(dt: float) -> void:
     var height: float = legs.support_height
     var contacts := 0
     var loaded_height := 0.0
+    var upper_tread := -INF
     for l in legs.limbs:
         if l.grounded and l.supported:
-            loaded_height += (Vector3(l.ground.origin)-l.ground.basis.y*legs.PAD-global_position).dot(up)
+            var h: float = (Vector3(l.ground.origin)-l.ground.basis.y*legs.PAD-global_position).dot(up)
+            loaded_height += h
+            upper_tread = maxf(upper_tread,h)
             contacts += 1
     if contacts>=2:
         height = loaded_height/contacts
@@ -353,6 +458,11 @@ func _surface_move(dt: float) -> void:
                 height = maxf(height,delta)
     if anticipation>0.0:
         height = maxf(height,0.0)
+    # While straddling a drop, keep the high tread in the probe window.
+    # Otherwise the belly ray reclassifies the loaded rear feet as walls
+    # and reverses the gravity moment about the edge.
+    if contacts>=2:
+        height = maxf(height,upper_tread-max_step_up+.025)
     var sink := minf(adhesion_force*.12*dt,maxf(0.0,-height))
     velocity = planar - up*adhesion_force*dt
     _slide(up*(minf(maxf(0.0,height),dt*4.2)-sink))
@@ -366,7 +476,7 @@ func _align_flight(up: Vector3,dt: float) -> void:
         return
     var axis := surface_normal.cross(up)
     if axis.length_squared()<.00001:
-        axis = view_frame.x
+        axis = global_basis.x
     _orient(surface_normal.rotated(axis.normalized(),minf(angle,dt*5.6)),true)
 
 func _land(normal: Vector3,impact: float,grab: bool) -> void:
@@ -480,6 +590,8 @@ func stance_speed() -> float:
 
 func drive(dt: float, direction: Vector3, fast: bool) -> void:
     clock += dt
+    aim_pitch = lerpf(aim_pitch,pitch_goal,1.0-exp(-16.0*dt))
+    var start := global_position
     stance_height_ratio = lerpf(stance_height_ratio,stance_goal,1.0-exp(-8.0*dt))
     var ratio := stance_height_ratio
     var factor := stance_speed()
@@ -518,12 +630,7 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
         var accel := 12.0 if desired.is_zero_approx() else 9.5
         planar = planar.move_toward(desired,accel*dt)
         local_accel = global_basis.inverse()*((planar-old_planar)/dt)
-        if not direction.is_zero_approx() and planar.length_squared()>.04:
-            var yaw := (-global_basis.z).signed_angle_to(planar.normalized(),surface_normal)
-            yaw_rate = clampf(yaw*5.0,-2.35,2.35)
-        if absf(turn_input)>.05:
-            yaw_rate = turn_input*1.72
-        yaw_rate *= legs.lateral_stance_scale
+        yaw_rate = _yaw_step(dt)
         _follow_ground(_belly(),planar,dt)
         yaw_rate = legs.check_clearance(planar,yaw_rate,dt)
         if legs.wall_blocked:
@@ -534,6 +641,10 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
         # Keep the launch impulse exact for the first physics tick.
         _slide(velocity*dt)
     else:
+        if roll_progress>=1.0:
+            var turn := Basis(Vector3.UP,_yaw_step(dt)*dt)
+            global_basis = (global_basis*turn).orthonormalized()
+            air_frame = (air_frame*turn).orthonormalized()
         _air_move(dt,direction,top_speed)
     if not adhesion_active:
         grounded_legs = 0
@@ -544,6 +655,8 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
     legs.update_contacts(dt,travel.limit_length(8.0),yaw_rate,ratio,not adhesion_active)
     suspension(dt,local_accel,yaw_rate)
     legs.solve(dt)
+    _update_sensor()
+    measured_speed = global_position.distance_to(start)/dt if adhesion_active else velocity.length()
     grounded_legs = legs.grounded_legs if adhesion_active else 0
     touchdown = maxf(0.0,touchdown-dt)
     if adhesion_active:
@@ -615,7 +728,11 @@ func suspension(dt: float,acc: Vector3,yaw_rate: float) -> void:
     spring.y = clampf(spring.y,-.41,.61)
     rest.origin.y += spring.y
     rest.basis = Basis.from_euler(Vector3(spring.x,0,spring.z))
+    rest.basis *= Basis(Vector3.RIGHT,aim_pitch*HULL_SHARE)
     skeleton.set_bone_pose(legs.cog,rest)
+    var elevation := skeleton.get_bone_rest(elevation_index)
+    elevation.basis *= Basis(Vector3.RIGHT,aim_pitch*(1.0-HULL_SHARE))
+    skeleton.set_bone_pose(elevation_index,elevation)
     # This convex shell is fitted in COG space, above the underside.
     var lift := .035+crouch_collider_lift*(1.0-smoothstep(0.0,.5,stance_height_ratio))
     hull.transform = rest.translated_local(Vector3.UP*lift)
