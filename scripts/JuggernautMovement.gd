@@ -1,0 +1,457 @@
+extends CharacterBody3D
+## The root is a virtual support plane. Only the raised pod has body
+## collision. Ground following and landing require independent foot probes.
+@export_group("Drive")
+@export_range(0.5, 6, 0.05, "suffix:m/s") var walk_speed := 3.15
+@export_range(3, 10, 0.05, "suffix:m/s") var sprint_speed := 6.25
+@export_range(4, 13, 0.1, "suffix:m/s") var jump_force := 8.2
+@export_range(8, 90, 1, "suffix:m/s²") var adhesion_force := 36.0
+@export_range(0.15, 0.7, 0.01, "suffix:m") var cling_range := 0.45
+@export_range(0.1,0.65,0.01,"suffix:m") var max_step_up := .56
+@export_range(0.0,42.0,.5,"suffix:°") var max_transition_angle := 42.0
+@export_group("Jump and catch")
+@export_range(2,16,.1,"suffix:m/s") var wall_jump_push := 9.6
+@export_range(2,28,.25,"suffix:m/s") var max_grab_fall_speed := 12.0
+@export_range(.4,2,.05,"suffix:m") var grab_range := 1.15
+@export_range(5,45,.5,"suffix:m/s²") var air_control := 24.0
+@export_group("Stance")
+@export_range(0.48, 0.9, 0.01, "suffix:m") var min_ride_height := 0.65
+@export_range(1, 1.5, 0.01, "suffix:m") var max_ride_height := 1.23
+@export_range(1, 1.6, 0.01) var low_stance_speed := 1.22
+@export_range(0.35, 1, 0.01) var high_stance_speed := 0.72
+@export_range(0, 1, 0.01) var stance_height_ratio := 0.5
+@export_group("Suspension")
+@export_range(60, 420, 1) var spring_stiffness := 196.0
+## 1.0 selects critical damping (c = 2 sqrt(k), for unit mass).
+@export_range(0.5, 2, 0.01) var spring_damping := 1.0
+
+const GRAVITY := 22.0
+@onready var hull: CollisionShape3D = $ChassisCollider
+const WINDUP := 0.12
+@onready var legs := $Legs
+@onready var skeleton: Skeleton3D = $XM2/Rig_Juggernaut/Skeleton3D
+@onready var belly: RayCast3D = $BellyFeeler
+@onready var collapse := $Collapse
+@onready var chase := get_node_or_null("../Chase")
+var surface_normal := Vector3.UP
+var view_frame := Basis.IDENTITY
+var view_yaw := 0.0
+var planar := Vector3.ZERO
+var spring := Vector3.ZERO
+var spring_rate := Vector3.ZERO
+var speed_blend := 0.0
+var windup_left := 0.0
+var blade_angle := 0.0
+var blade_velocity := 0.0
+var blade_index: int
+var jump_queued := false
+var clock := 0.0
+var stance_goal := 0.5
+var adhesion_active := true
+var grounded_legs := 0
+var detach_time := 0.0
+var flight_time := 0.0
+var air_speed := 0.0
+var air_frame := Basis.IDENTITY
+var floor_query := PhysicsRayQueryParameters3D.new()
+var hydro_dip := 0.0
+
+func _ready() -> void:
+    surface_normal = global_basis.y.normalized()
+    up_direction = surface_normal
+    view_frame = global_basis.orthonormalized()
+    stance_goal = stance_height_ratio
+    blade_index = skeleton.find_bone("Rear_Stabilizers")
+    floor_query.collision_mask = 1
+    collapse.build(self, skeleton, legs)
+    # Keep Chase's mouse/wheel input. Transport its orbit with the ground
+    # instead of allowing the original world-Y follow loop to overwrite it.
+    if chase:
+        chase.set_process.call_deferred(false)
+
+func _unhandled_key_input(event: InputEvent) -> void:
+    if not event.pressed or event.echo:
+        return
+    match event.physical_keycode:
+        KEY_K:
+            if collapse.down:
+                _recover()
+            elif not collapse.busy():
+                legs.set_powered(false)
+                collapse.cut_power(velocity)
+                windup_left = 0.0
+                jump_queued = false
+                velocity = Vector3.ZERO
+                planar = Vector3.ZERO
+        KEY_SPACE:
+            jump_queued = adhesion_active and windup_left <= 0.0 and not collapse.busy()
+        KEY_R, KEY_F:
+            if not collapse.busy():
+                var sign_key := 1.0 if event.physical_keycode == KEY_R else -1.0
+                stance_goal = clampf(stance_goal + sign_key * 0.07, 0.0, 1.0)
+
+func _recover() -> void:
+    # The unpowered physical bones fall under world gravity.
+    var front := (-global_basis.z).slide(Vector3.UP)
+    if front.length_squared() < 0.001:
+        front = Vector3.FORWARD
+    global_basis = Basis.looking_at(front.normalized(),Vector3.UP)
+    view_frame = global_basis
+    surface_normal = global_basis.y
+    up_direction = surface_normal
+    collapse.restart()
+    spring = Vector3.ZERO
+    spring_rate = Vector3.ZERO
+    air_speed = 0.0
+    detach_time = 0.0
+    adhesion_active = true
+    legs.reset_contacts()
+
+func camera_target() -> Vector3:
+    if collapse.down:
+        return collapse.center_of_mass() + Vector3.UP * 0.32
+    return global_position + surface_normal * (1.16 + spring.y * 0.58)
+
+func _process(dt: float) -> void:
+    if not chase:
+        return
+    var w := 1.0 - exp(-16.0*dt)
+    view_yaw = lerp_angle(view_yaw,chase.yaw,w)
+    var orbit := (view_frame * Basis(Vector3.UP,view_yaw)).orthonormalized()
+    chase.global_basis = chase.global_basis.orthonormalized().slerp(orbit,w).orthonormalized()
+    chase.center = chase.center.lerp(camera_target(),1.0-exp(-11.0*dt))
+    chase.global_position = chase.center
+    chase.arm.rotation.x = lerpf(chase.arm.rotation.x,chase.elevation,w)
+    chase.arm.spring_length = lerpf(chase.arm.spring_length,chase.distance,w)
+
+func _physics_process(dt: float) -> void:
+    if collapse.down:
+        return
+    var move := Vector3.ZERO
+    if not collapse.busy():
+        move.x = float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
+        move.z = float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W))
+        var raise_axis := float(Input.is_physical_key_pressed(KEY_R)) - float(Input.is_physical_key_pressed(KEY_F))
+        stance_goal = clampf(stance_goal + raise_axis*dt*0.68,0.0,1.0)
+    var heading := (view_frame if adhesion_active else air_frame) * Basis(Vector3.UP,view_yaw)
+    drive(dt,heading * move.limit_length(),Input.is_physical_key_pressed(KEY_SHIFT))
+
+func probe(a: Vector3,b: Vector3) -> Dictionary:
+    floor_query.from = a
+    floor_query.to = b
+    return get_world_3d().direct_space_state.intersect_ray(floor_query)
+
+func _belly() -> Dictionary:
+    belly.force_raycast_update()
+    if not belly.is_colliding():
+        return {}
+    return {"position":belly.get_collision_point(),"normal":belly.get_collision_normal().normalized()}
+
+func _within_limit(n: Vector3,ref: Vector3) -> bool:
+    return n.dot(ref)>=cos(deg_to_rad(minf(42.0,max_transition_angle)))
+
+func _orient(next_up: Vector3, around_pod: bool = false) -> void:
+    var change := Basis(Quaternion(surface_normal,next_up.normalized()))
+    var previous := hull.global_position
+    global_basis = (change*global_basis).orthonormalized()
+    if around_pod:
+        global_position += previous-hull.global_position
+    surface_normal = global_basis.y
+    up_direction = surface_normal
+    planar = (change*planar).slide(surface_normal)
+    view_frame = (change*view_frame).orthonormalized()
+
+func _follow_ground(center: Dictionary,travel: Vector3,dt: float) -> void:
+    var up := surface_normal
+    var support: Vector3 = legs.support_axis
+    if not center.is_empty() and _within_limit(center.normal,up):
+        support = center.normal
+    if not _within_limit(support,up):
+        support = up
+    var total: Vector3 = support*6.0+legs.contact_normals(support)
+    if not travel.is_zero_approx():
+        for span: float in [.8,1.9]:
+            var ahead := global_position+travel.normalized()*span
+            var hit := probe(global_position+up*.9,ahead-up*.64)
+            if not hit.is_empty() and _within_limit(hit.normal,up) and _within_limit(hit.normal,support):
+                total += hit.normal
+    var goal := total.normalized()
+    if _within_limit(goal,up):
+        _orient(up.slerp(goal,1.0-exp(-12.0*dt)).normalized())
+
+func _survey() -> void:
+    grounded_legs = legs.survey(global_transform)
+
+func _take_off(launch: bool) -> void:
+    adhesion_active = false
+    windup_left = 0.0
+    flight_time = 0.0
+    detach_time = .19 if launch else .06
+    var front := (-view_frame.z).slide(Vector3.UP)
+    if surface_normal.y<.6 and absf(surface_normal.y)<.94:
+        front = -surface_normal.slide(Vector3.UP)
+    if front.length_squared()<.001:
+        front = Vector3.FORWARD
+    air_frame = Basis.looking_at(front.normalized(),Vector3.UP)
+    velocity = planar
+    if launch:
+        if surface_normal.y<.6:
+            velocity = surface_normal*wall_jump_push+Vector3.UP*jump_force
+            if velocity.dot(surface_normal)<1.25:
+                velocity += surface_normal*(1.25-velocity.dot(surface_normal))
+        else:
+            velocity += Vector3.UP*jump_force
+        spring_rate.y = 1.6
+    planar = Vector3.ZERO
+
+func _slide(motion: Vector3) -> void:
+    if motion.length_squared()<.000000001:
+        return
+    var hit := move_and_collide(motion)
+    if hit:
+        move_and_collide(hit.get_remainder().slide(hit.get_normal()))
+
+# The centre feeler only refines ride height. It cannot grant support.
+func _surface_move(dt: float) -> void:
+    var up := surface_normal
+    var motion := planar*dt
+    var anticipation := 0.0
+    if not planar.is_zero_approx():
+        var ahead := planar.normalized()
+        for span: float in [.42,.86,1.25]:
+            var spot := global_position+ahead*span
+            var hit := probe(spot+up*(max_step_up+.1),spot-up*.12)
+            if hit.is_empty() or not _within_limit(hit.normal,up):
+                continue
+            var rise := (Vector3(hit.position)-global_position).dot(up)
+            if rise>0.0 and rise<=max_step_up and hit.normal.dot(up)>.99:
+                anticipation = maxf(anticipation,rise*smoothstep(1.35,.2,span))
+    if anticipation>0.0:
+        _slide(up*minf(anticipation,dt*3.2))
+    _slide(motion)
+    _survey()
+    if grounded_legs<2:
+        _take_off(false)
+        return
+    var center := _belly()
+    var height: float = legs.support_height
+    if not center.is_empty() and _within_limit(center.normal,up):
+        var level := (Vector3(center.position)-global_position).dot(up)
+        if absf(level)<=maxf(cling_range,max_step_up):
+            height = level
+    # Straddle the split bridge: a ray through its centre gap can see
+    # the ground far below the two actual load-bearing lanes.
+    for side: float in [-.5,.5]:
+        var at := global_position + global_basis.x*side
+        var lane := probe(at+up*(max_step_up+.05),at-up*.59)
+        if not lane.is_empty() and _within_limit(lane.normal,up):
+            var delta := (Vector3(lane.position)-at).dot(up)
+            if delta<=max_step_up:
+                height = maxf(height,delta)
+    if anticipation>0.0:
+        height = maxf(height,0.0)
+    var sink := minf(adhesion_force*.12*dt,maxf(0.0,-height))
+    velocity = planar - up*adhesion_force*dt
+    _slide(up*(minf(maxf(0.0,height),dt*4.2)-sink))
+    _survey()
+    if grounded_legs<2:
+        _take_off(false)
+
+func _align_flight(up: Vector3,dt: float) -> void:
+    var angle := surface_normal.angle_to(up)
+    if angle<.0001:
+        return
+    var axis := surface_normal.cross(up)
+    if axis.length_squared()<.00001:
+        axis = view_frame.x
+    _orient(surface_normal.rotated(axis.normalized(),minf(angle,dt*5.6)),true)
+
+func _land(normal: Vector3,impact: float,grab: bool) -> void:
+    adhesion_active = true
+    air_speed = 0.0
+    var tangent := velocity.slide(normal)
+    planar = Vector3.ZERO if grab else tangent.slide(surface_normal).limit_length(sprint_speed)
+    velocity = planar
+    hydro_dip = clampf(impact*.024,.12,.27) if grab else clampf(impact*.014,.03,.17)
+    spring_rate.y = -minf(3.2,impact*.32)
+    _survey()
+
+func _wall_candidate(input: Vector3) -> Dictionary:
+    # Only the marked climbing track can catch a falling player.
+    var aim := input.slide(Vector3.UP)
+    if aim.length_squared()<.1:
+        return {}
+    aim = aim.normalized()
+    var origin := hull.global_position
+    var hit := probe(origin,origin+aim*(grab_range+hull.position.y))
+    if hit.is_empty() or not hit.collider.is_in_group("climbable"):
+        return {}
+    var n: Vector3 = hit.normal
+    if n.y>.74 or n.y<-.65 or n.dot(aim)>-.55:
+        return {}
+    return hit
+
+func _air_move(dt: float,input: Vector3,speed: float) -> void:
+    flight_time += dt
+    detach_time = maxf(0.0,detach_time-dt)
+    var aim := input.slide(Vector3.UP).limit_length()
+    if not aim.is_zero_approx():
+        var lateral := velocity.slide(Vector3.UP).move_toward(aim*maxf(speed,5.25),air_control*dt)
+        velocity = lateral+Vector3.UP*velocity.y
+    velocity += Vector3.DOWN*GRAVITY*dt
+    air_speed = velocity.y
+    var impact := -velocity.y
+    var wall := _wall_candidate(aim) if impact>0.0 and detach_time<=0.0 and impact<=max_grab_fall_speed else {}
+    var floor_hit := probe(hull.global_position,hull.global_position-Vector3.UP*(hull.position.y+1.12))
+    var near_floor: bool = not floor_hit.is_empty() and _within_limit(floor_hit.normal,Vector3.UP)
+    var want_grab := false
+    if not wall.is_empty() and not near_floor:
+        var n: Vector3 = wall.normal
+        var forward := Vector3.UP.slide(n).normalized()
+        var frame := Transform3D(Basis.looking_at(forward,n),wall.position)
+        var gap := (hull.global_position-Vector3(wall.position)).dot(n)-hull.position.y
+        if gap<=grab_range and legs.survey(frame,false)>=3:
+            want_grab = true
+            _align_flight(n,dt)
+            if surface_normal.dot(n)>.997 and gap<=.40 and legs.survey(global_transform,false)>=3:
+                var before := global_position
+                _slide(n*clampf((Vector3(wall.position)-global_position).dot(n),-.41,.41))
+                _survey()
+                if grounded_legs>=3:
+                    _land(n,impact,true)
+                    return
+                global_position = before
+    # Steering back after a jump keeps the feet facing the wall during
+    # the ballistic arc. The actual catch still needs three independent hits.
+    var returning := aim.dot(surface_normal)<-.55 and absf(surface_normal.y)<.6 and flight_time<1.12 and impact<=max_grab_fall_speed
+    if not want_grab and (near_floor or (not returning and flight_time>.36)):
+        _align_flight(Vector3.UP,dt)
+    var hit := move_and_collide(velocity*dt)
+    if hit:
+        velocity = velocity.slide(hit.get_normal())
+        _slide(hit.get_remainder().slide(hit.get_normal()))
+    _survey()
+    if detach_time>0.0 or impact<0.0 or surface_normal.y<.74 or grounded_legs<2:
+        return
+    var ground := _belly()
+    var landing: float = legs.support_height
+    if not ground.is_empty() and _within_limit(ground.normal,Vector3.UP):
+        landing = (Vector3(ground.position)-global_position).dot(surface_normal)
+    if landing>=-.035 and landing<.75:
+        _slide(surface_normal*landing)
+        _survey()
+        if grounded_legs>=2:
+            _land(legs.support_axis,impact,false)
+
+func drive(dt: float, direction: Vector3, fast: bool) -> void:
+    clock += dt
+    stance_height_ratio = lerpf(stance_height_ratio,stance_goal,1.0-exp(-8.0*dt))
+    var ratio := stance_height_ratio
+    var factor := lerpf(low_stance_speed,1.0,ratio*2.0) if ratio<.5 else lerpf(1.0,high_stance_speed,ratio*2.0-1.0)
+    var fast_goal := 1.0 if fast and direction.length_squared()>.05 else 0.0
+    speed_blend = move_toward(speed_blend,fast_goal,dt*3.4)
+    var top_speed := lerpf(walk_speed,sprint_speed,speed_blend)*factor
+    var prev := global_position
+    var yaw_rate := 0.0
+    var local_accel := Vector3.ZERO
+    var was_attached := adhesion_active
+    _survey()
+    if adhesion_active and grounded_legs<2:
+        _take_off(false)
+    if jump_queued and adhesion_active:
+        if surface_normal.y<.6:
+            _take_off(true)
+        else:
+            windup_left = WINDUP
+    jump_queued = false
+    if windup_left>0.0:
+        windup_left = maxf(0.0,windup_left-dt)
+        if windup_left==0.0:
+            _take_off(true)
+    if adhesion_active:
+        var desired := direction.slide(surface_normal).limit_length()*top_speed
+        var old_planar := planar
+        var accel := 12.0 if desired.is_zero_approx() else 9.5
+        planar = planar.move_toward(desired,accel*dt)
+        local_accel = global_basis.inverse()*((planar-old_planar)/dt)
+        if not direction.is_zero_approx() and planar.length_squared()>.04:
+            var yaw := (-global_basis.z).signed_angle_to(planar.normalized(),surface_normal)
+            yaw_rate = clampf(yaw*5.0,-2.35,2.35)
+        _follow_ground(_belly(),planar,dt)
+        yaw_rate = legs.check_clearance(planar,yaw_rate,dt)
+        if legs.wall_blocked:
+            planar = legs.project_velocity(planar)
+        global_basis = (global_basis*Basis(Vector3.UP,yaw_rate*dt)).orthonormalized()
+        _surface_move(dt)
+    elif was_attached:
+        # Keep the launch impulse exact for the first physics tick.
+        _slide(velocity*dt)
+    else:
+        _air_move(dt,direction,top_speed)
+    if not adhesion_active:
+        grounded_legs = 0
+    var rise := (global_position-prev).dot(surface_normal)
+    if was_attached and adhesion_active and absf(rise)>.035:
+        spring.y -= clampf(rise,-.15,.15)
+    var travel := (global_position-prev).slide(surface_normal)/dt
+    legs.update_contacts(dt,travel.limit_length(8.0),yaw_rate,ratio,not adhesion_active)
+    suspension(dt,local_accel,yaw_rate)
+    legs.solve(dt)
+    if collapse.busy():
+        collapse.blend_back(dt)
+        if not collapse.busy():
+            legs.set_powered(true)
+
+# Look ahead far enough for the critically damped suspension to lift
+# the hip sockets before a crossbar reaches them at maximum sprint.
+func _clearance_height() -> float:
+    var clearance := -.40
+    var up := surface_normal
+    var ahead := planar.normalized()
+    var lead := clampf(planar.length()*.28,.35,2.1)
+    for side: float in [-.48,.48]:
+        var start := global_position + global_basis.x*side
+        for i in range(-4,9):
+            var span := i*.22 if i<0 else i*lead/8.0
+            var point := start+ahead*span
+            var hit := probe(point+up*(max_step_up+.08),point-up*.48)
+            if hit.is_empty() or hit.normal.dot(up)<.985:
+                continue
+            var height := (Vector3(hit.position)-global_position).dot(up)
+            if height>.018 and height<=max_step_up+.015:
+                clearance = maxf(clearance,height-.24)
+    return clearance
+
+func suspension(dt: float,acc: Vector3,yaw_rate: float) -> void:
+    var rest := skeleton.get_bone_rest(legs.cog)
+    var ride := lerpf(min_ride_height,max_ride_height,stance_height_ratio)
+    var goal := Vector3(0,ride-rest.origin.y,0)
+    if adhesion_active:
+        var terrain: Vector3 = legs.support()
+        goal.x += clampf(terrain.x,-.23,.23) - clampf(acc.z*.006,-.08,.08)
+        goal.z += clampf(terrain.z,-.24,.24) + clampf(-acc.x*.006+yaw_rate*.028,-.13,.13)
+        goal.y += clampf(terrain.y,-.16,.22) + sin(clock*2.35)*.008
+        if windup_left>0.0:
+            goal.y -= .21
+        if planar.length()>.1:
+            goal.y = maxf(goal.y,_clearance_height())
+    else:
+        goal.x += clampf(air_speed*.012,-.09,.09)
+    goal.y -= hydro_dip
+    hydro_dip *= exp(-dt*7.0)
+    # Substep the unit-mass spring. The default damping ratio is exactly 1.
+    var count := maxi(1,ceili(dt*240.0))
+    var h := dt/count
+    var damping := 2.0*sqrt(spring_stiffness)*spring_damping
+    for i in count:
+        spring_rate += ((goal-spring)*spring_stiffness-spring_rate*damping)*h
+        spring += spring_rate*h
+    spring.y = clampf(spring.y,-.41,.61)
+    rest.origin.y += spring.y
+    rest.basis = Basis.from_euler(Vector3(spring.x,0,spring.z))
+    skeleton.set_bone_pose(legs.cog,rest)
+    # This convex shell is fitted in COG space, above the underside.
+    hull.transform = rest
+    blade_velocity += (-blade_angle*338.0-blade_velocity*15.0-spring_rate.y)*dt
+    blade_angle = clampf(blade_angle+blade_velocity*dt,-.14,.14)
+    skeleton.set_bone_pose_rotation(blade_index,Quaternion(Vector3.RIGHT,blade_angle))

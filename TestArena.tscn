@@ -1,0 +1,4558 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ChaseCamera.gd" id="1_cam"]
+[ext_resource type="PackedScene" path="res://arena/Course.tscn" id="2_ground"]
+[ext_resource type="PackedScene" path="res://JuggernautMech.tscn" id="3_unit"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
+sky_top_color = Color(0.34, 0.61, 0.94, 1)
+sky_horizon_color = Color(0.83, 0.915, 0.985, 1)
+sky_curve = 0.22
+ground_bottom_color = Color(0.64, 0.77, 0.9, 1)
+ground_horizon_color = Color(0.83, 0.915, 0.985, 1)
+sun_angle_max = 0.0
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+
+[sub_resource type="Environment" id="Day"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.85, 0.93, 1, 1)
+ambient_light_sky_contribution = 0.15
+ambient_light_energy = 0.39
+tonemap_mode = 0
+tonemap_exposure = 0.63
+background_energy_multiplier = 0.92
+tonemap_white = 4.0
+ssao_enabled = true
+ssao_radius = 1.35
+ssao_intensity = 2.4
+ssao_detail = 0.8
+glow_enabled = true
+glow_intensity = 0.35
+glow_bloom = 0.0
+fog_enabled = true
+fog_light_color = Color(0.77, 0.87, 0.97, 1)
+fog_density = 0.0014
+
+
+[sub_resource type="StandardMaterial3D" id="Blue"]
+albedo_color = Color(0.05112, 0.21204, 0.63204, 1)
+roughness = 0.71
+
+[sub_resource type="StandardMaterial3D" id="Deep"]
+albedo_color = Color(0.01794, 0.06381, 0.17344, 1)
+roughness = 0.71
+
+[sub_resource type="StandardMaterial3D" id="Ink"]
+albedo_color = Color(0.00552, 0.03423, 0.08464, 1)
+roughness = 0.71
+
+[sub_resource type="StandardMaterial3D" id="Curve"]
+albedo_color = Color(0.08464, 0.34403, 0.7372, 1)
+roughness = 0.71
+
+[sub_resource type="StandardMaterial3D" id="Return"]
+albedo_color = Color(0.00456, 0.40983, 0.34403, 1)
+roughness = 0.71
+
+[sub_resource type="StandardMaterial3D" id="White"]
+albedo_color = Color(0.9743, 0.9406, 0.7372, 1)
+roughness = 0.71
+
+[sub_resource type="StandardMaterial3D" id="Lime"]
+albedo_color = Color(0.45346, 0.83553, 0.10115, 1)
+roughness = 0.71
+
+[sub_resource type="StandardMaterial3D" id="Mint"]
+albedo_color = Color(0.09627, 0.74453, 0.61869, 1)
+roughness = 0.71
+
+[sub_resource type="StandardMaterial3D" id="Gold"]
+albedo_color = Color(1, 0.50543, 0.02776, 1)
+roughness = 0.71
+
+[sub_resource type="StandardMaterial3D" id="Melon"]
+albedo_color = Color(0.9743, 0.17014, 0.09152, 1)
+roughness = 0.71
+
+[sub_resource type="StandardMaterial3D" id="Berry"]
+albedo_color = Color(0.44787, 0.26736, 0.76674, 1)
+roughness = 0.71
+
+[sub_resource type="StandardMaterial3D" id="Violet"]
+albedo_color = Color(0.20836, 0.13321, 0.5605, 1)
+roughness = 0.71
+
+[sub_resource type="StandardMaterial3D" id="Light"]
+albedo_color = Color(1, 0.89126, 0.55423, 1)
+roughness = 0.71
+emission_enabled = true
+emission = Color(1, 0.86, 0.52, 1)
+emission_energy_multiplier = 1.8
+
+[sub_resource type="BoxMesh" id="Profile_0"]
+size = Vector3(11.6, 0.64, 1.02297)
+
+[sub_resource type="BoxShape3D" id="Profile_1"]
+size = Vector3(11.6, 0.64, 1.02297)
+
+[sub_resource type="BoxMesh" id="Profile_2"]
+size = Vector3(0.28, 0.86, 1.15997)
+
+[sub_resource type="BoxMesh" id="Profile_3"]
+size = Vector3(0.22, 0.07, 1.02297)
+
+[sub_resource type="BoxShape3D" id="Profile_4"]
+size = Vector3(0.22, 0.07, 1.02297)
+
+[sub_resource type="BoxMesh" id="Profile_5"]
+size = Vector3(0.102, 0.012, 1.02497)
+
+[sub_resource type="BoxMesh" id="Profile_6"]
+size = Vector3(0.15, 0.018, 0.68338)
+
+[sub_resource type="BoxMesh" id="Profile_7"]
+size = Vector3(9.94, 0.008, 0.022)
+
+[sub_resource type="BoxMesh" id="Profile_8"]
+size = Vector3(0.096, 0.01, 0.57118)
+
+[sub_resource type="BoxMesh" id="Profile_9"]
+size = Vector3(11.6, 0.64, 14.003)
+
+[sub_resource type="BoxShape3D" id="Profile_10"]
+size = Vector3(11.6, 0.64, 14.003)
+
+[sub_resource type="BoxMesh" id="Profile_11"]
+size = Vector3(0.28, 0.86, 14.14)
+
+[sub_resource type="BoxMesh" id="Profile_12"]
+size = Vector3(0.22, 0.07, 14.003)
+
+[sub_resource type="BoxShape3D" id="Profile_13"]
+size = Vector3(0.22, 0.07, 14.003)
+
+[sub_resource type="BoxMesh" id="Profile_14"]
+size = Vector3(0.102, 0.012, 14.005)
+
+[sub_resource type="BoxMesh" id="Profile_15"]
+size = Vector3(0.15, 0.018, 12.18)
+
+[sub_resource type="BoxMesh" id="Profile_16"]
+size = Vector3(11.6, 0.64, 32.003)
+
+[sub_resource type="BoxShape3D" id="Profile_17"]
+size = Vector3(11.6, 0.64, 32.003)
+
+[sub_resource type="BoxMesh" id="Profile_18"]
+size = Vector3(0.28, 0.86, 32.14)
+
+[sub_resource type="BoxMesh" id="Profile_19"]
+size = Vector3(0.22, 0.07, 32.003)
+
+[sub_resource type="BoxShape3D" id="Profile_20"]
+size = Vector3(0.22, 0.07, 32.003)
+
+[sub_resource type="BoxMesh" id="Profile_21"]
+size = Vector3(0.102, 0.012, 32.005)
+
+[sub_resource type="BoxMesh" id="Profile_22"]
+size = Vector3(0.15, 0.018, 27.84)
+
+[sub_resource type="BoxMesh" id="Profile_23"]
+size = Vector3(11.6, 0.64, 0.99469)
+
+[sub_resource type="BoxShape3D" id="Profile_24"]
+size = Vector3(11.6, 0.64, 0.99469)
+
+[sub_resource type="BoxMesh" id="Profile_25"]
+size = Vector3(0.28, 0.86, 1.13169)
+
+[sub_resource type="BoxMesh" id="Profile_26"]
+size = Vector3(0.22, 0.07, 0.99469)
+
+[sub_resource type="BoxShape3D" id="Profile_27"]
+size = Vector3(0.22, 0.07, 0.99469)
+
+[sub_resource type="BoxMesh" id="Profile_28"]
+size = Vector3(0.102, 0.012, 0.99669)
+
+[sub_resource type="BoxMesh" id="Profile_29"]
+size = Vector3(0.15, 0.018, 0.66443)
+
+[sub_resource type="BoxMesh" id="Profile_30"]
+size = Vector3(0.096, 0.01, 0.55535)
+
+[sub_resource type="BoxMesh" id="Profile_31"]
+size = Vector3(11.6, 0.64, 14.90149)
+
+[sub_resource type="BoxShape3D" id="Profile_32"]
+size = Vector3(11.6, 0.64, 14.90149)
+
+[sub_resource type="BoxMesh" id="Profile_33"]
+size = Vector3(0.28, 0.86, 15.03849)
+
+[sub_resource type="BoxMesh" id="Profile_34"]
+size = Vector3(0.22, 0.07, 14.90149)
+
+[sub_resource type="BoxShape3D" id="Profile_35"]
+size = Vector3(0.22, 0.07, 14.90149)
+
+[sub_resource type="BoxMesh" id="Profile_36"]
+size = Vector3(0.102, 0.012, 14.90349)
+
+[sub_resource type="BoxMesh" id="Profile_37"]
+size = Vector3(0.15, 0.018, 12.96169)
+
+[sub_resource type="BoxMesh" id="Profile_38"]
+size = Vector3(11.6, 0.64, 1.04182)
+
+[sub_resource type="BoxShape3D" id="Profile_39"]
+size = Vector3(11.6, 0.64, 1.04182)
+
+[sub_resource type="BoxMesh" id="Profile_40"]
+size = Vector3(0.28, 0.86, 1.17882)
+
+[sub_resource type="BoxMesh" id="Profile_41"]
+size = Vector3(0.22, 0.07, 1.04182)
+
+[sub_resource type="BoxShape3D" id="Profile_42"]
+size = Vector3(0.22, 0.07, 1.04182)
+
+[sub_resource type="BoxMesh" id="Profile_43"]
+size = Vector3(0.102, 0.012, 1.04382)
+
+[sub_resource type="BoxMesh" id="Profile_44"]
+size = Vector3(0.15, 0.018, 0.69601)
+
+[sub_resource type="BoxMesh" id="Profile_45"]
+size = Vector3(0.096, 0.01, 0.58174)
+
+[sub_resource type="BoxMesh" id="Profile_46"]
+size = Vector3(3.8, 0.14, 0.56)
+
+[sub_resource type="BoxShape3D" id="Profile_47"]
+size = Vector3(3.8, 0.14, 0.56)
+
+[sub_resource type="BoxMesh" id="Profile_48"]
+size = Vector3(3.192, 0.009, 0.067)
+
+[sub_resource type="BoxMesh" id="Profile_49"]
+size = Vector3(1.08, 0.22, 1.03)
+
+[sub_resource type="BoxShape3D" id="Profile_50"]
+size = Vector3(1.08, 0.22, 1.03)
+
+[sub_resource type="BoxMesh" id="Profile_51"]
+size = Vector3(0.9072, 0.009, 0.067)
+
+[sub_resource type="BoxMesh" id="Profile_52"]
+size = Vector3(3.8, 0.186, 0.56)
+
+[sub_resource type="BoxShape3D" id="Profile_53"]
+size = Vector3(3.8, 0.186, 0.56)
+
+[sub_resource type="BoxMesh" id="Profile_54"]
+size = Vector3(3.8, 0.232, 0.56)
+
+[sub_resource type="BoxShape3D" id="Profile_55"]
+size = Vector3(3.8, 0.232, 0.56)
+
+[sub_resource type="BoxMesh" id="Profile_56"]
+size = Vector3(3.8, 0.278, 0.56)
+
+[sub_resource type="BoxShape3D" id="Profile_57"]
+size = Vector3(3.8, 0.278, 0.56)
+
+[sub_resource type="BoxMesh" id="Profile_58"]
+size = Vector3(8.98, 0.165, 0.49)
+
+[sub_resource type="BoxShape3D" id="Profile_59"]
+size = Vector3(8.98, 0.165, 0.49)
+
+[sub_resource type="BoxMesh" id="Profile_60"]
+size = Vector3(7.5432, 0.009, 0.0588)
+
+[sub_resource type="BoxMesh" id="Profile_61"]
+size = Vector3(0.6958, 0.008, 0.142)
+
+[sub_resource type="BoxMesh" id="Profile_62"]
+size = Vector3(9.42, 0.12, 0.61)
+
+[sub_resource type="BoxShape3D" id="Profile_63"]
+size = Vector3(9.42, 0.12, 0.61)
+
+[sub_resource type="BoxMesh" id="Profile_64"]
+size = Vector3(7.9128, 0.009, 0.067)
+
+[sub_resource type="BoxMesh" id="Profile_65"]
+size = Vector3(0.7546, 0.008, 0.154)
+
+[sub_resource type="BoxMesh" id="Profile_66"]
+size = Vector3(3.72, 0.224, 1.15)
+
+[sub_resource type="BoxShape3D" id="Profile_67"]
+size = Vector3(3.72, 0.224, 1.15)
+
+[sub_resource type="BoxMesh" id="Profile_68"]
+size = Vector3(3.1248, 0.009, 0.067)
+
+[sub_resource type="BoxMesh" id="Profile_69"]
+size = Vector3(1.55, 0.13, 0.77)
+
+[sub_resource type="BoxShape3D" id="Profile_70"]
+size = Vector3(1.55, 0.13, 0.77)
+
+[sub_resource type="BoxMesh" id="Profile_71"]
+size = Vector3(1.302, 0.009, 0.067)
+
+[sub_resource type="BoxMesh" id="Profile_72"]
+size = Vector3(3.72, 0.268, 1.15)
+
+[sub_resource type="BoxShape3D" id="Profile_73"]
+size = Vector3(3.72, 0.268, 1.15)
+
+[sub_resource type="BoxMesh" id="Profile_74"]
+size = Vector3(9.42, 0.174, 0.61)
+
+[sub_resource type="BoxShape3D" id="Profile_75"]
+size = Vector3(9.42, 0.174, 0.61)
+
+[sub_resource type="BoxMesh" id="Profile_76"]
+size = Vector3(3.72, 0.18, 1.15)
+
+[sub_resource type="BoxShape3D" id="Profile_77"]
+size = Vector3(3.72, 0.18, 1.15)
+
+[sub_resource type="BoxMesh" id="Profile_78"]
+size = Vector3(9.42, 0.228, 0.61)
+
+[sub_resource type="BoxShape3D" id="Profile_79"]
+size = Vector3(9.42, 0.228, 0.61)
+
+[sub_resource type="BoxMesh" id="Profile_80"]
+size = Vector3(3.72, 0.312, 1.15)
+
+[sub_resource type="BoxShape3D" id="Profile_81"]
+size = Vector3(3.72, 0.312, 1.15)
+
+[sub_resource type="BoxMesh" id="Profile_82"]
+size = Vector3(0.26, 0.018, 2.5)
+
+[sub_resource type="BoxMesh" id="Profile_83"]
+size = Vector3(2, 0.014, 0.26)
+
+[sub_resource type="BoxMesh" id="Profile_84"]
+size = Vector3(1.421, 0.008, 0.29)
+
+[sub_resource type="BoxMesh" id="Profile_85"]
+size = Vector3(0.14, 0.011, 1.7)
+
+[sub_resource type="BoxMesh" id="Profile_86"]
+size = Vector3(1.3916, 0.008, 0.284)
+
+[sub_resource type="BoxMesh" id="Profile_87"]
+size = Vector3(10, 0.015, 2.52)
+
+[sub_resource type="BoxMesh" id="Profile_88"]
+size = Vector3(9.42, 0.014, 2.25)
+
+[sub_resource type="BoxMesh" id="Profile_89"]
+size = Vector3(0.28, 0.013, 1.48)
+
+[sub_resource type="BoxMesh" id="Profile_90"]
+size = Vector3(13.2, 0.012, 1.68)
+
+[sub_resource type="BoxMesh" id="Profile_91"]
+size = Vector3(4.62, 0.015, 1.56)
+
+[node name="TestArena" type="Node3D"]
+
+[node name="Daylight" type="WorldEnvironment" parent="."]
+environment = SubResource("Day")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.94, -0.82, 0.0)
+light_color = Color(1, 0.955, 0.89, 1)
+light_energy = 1.18
+light_angular_distance = 1.9
+shadow_enabled = true
+shadow_bias = 0.035
+shadow_normal_bias = 0.7
+directional_shadow_max_distance = 95.0
+directional_shadow_blend_splits = true
+
+[node name="Course" parent="." instance=ExtResource("2_ground")]
+
+[node name="JuggernautController" parent="." instance=ExtResource("3_unit")]
+position = Vector3(0, 0.01, 15)
+
+[node name="Chase" type="Node3D" parent="."]
+position = Vector3(0, 1.2, 15)
+script = ExtResource("1_cam")
+
+[node name="SpringArm3D" type="SpringArm3D" parent="Chase"]
+rotation = Vector3(-0.37, 0, 0)
+spring_length = 9.0
+margin = 0.35
+collision_mask = 1
+
+[node name="Camera3D" type="Camera3D" parent="Chase/SpringArm3D"]
+position = Vector3(0, 0, 9)
+current = true
+fov = 52.0
+near = 0.08
+far = 240.0
+
+[node name="WallAndCeiling" type="Node3D" parent="."]
+position = Vector3(35, 0, 0)
+
+[node name="Entry_00" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 0.04001, -19.50841)
+rotation = Vector3(0.07854, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Entry_00"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_00"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_00"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_00"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_00"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_00"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_00"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_00"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_00"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_00"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_00"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_00"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Entry_00"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Entry_00"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Entry_01" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 0.19908, -20.51272)
+rotation = Vector3(0.23562, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Entry_01"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_01"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_01"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_01"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_01"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_01"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_01"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_01"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_01"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_01"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_01"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_01"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Entry_01"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Entry_01"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Entry_02" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 0.5133, -21.47977)
+rotation = Vector3(0.3927, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Entry_02"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_02"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_02"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_02"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_02"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_02"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_02"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_02"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_02"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_02"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_02"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_02"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Entry_02"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Entry_02"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Entry_03" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 0.97492, -22.38577)
+rotation = Vector3(0.54978, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Entry_03"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_03"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_03"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_03"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_03"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_03"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_03"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_03"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_03"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_03"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_03"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_03"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Entry_03"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Entry_03"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Entry_04" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 1.5726, -23.2084)
+rotation = Vector3(0.70686, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Entry_04"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_04"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_04"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_04"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_04"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_04"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_04"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_04"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_04"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_04"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_04"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_04"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Entry_04"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Entry_04"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Entry_05" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 2.2916, -23.9274)
+rotation = Vector3(0.86394, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Entry_05"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_05"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_05"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_05"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_05"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_05"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_05"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_05"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_05"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_05"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_05"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_05"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Entry_05"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Entry_05"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Entry_06" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 3.11423, -24.52508)
+rotation = Vector3(1.02102, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Entry_06"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_06"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_06"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_06"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_06"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_06"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_06"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_06"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_06"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_06"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_06"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_06"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Entry_06"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Entry_06"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Entry_07" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 4.02023, -24.9867)
+rotation = Vector3(1.1781, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Entry_07"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_07"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_07"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_07"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_07"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_07"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_07"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_07"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_07"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_07"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_07"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_07"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Entry_07"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Entry_07"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Entry_08" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 4.98728, -25.30092)
+rotation = Vector3(1.33518, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Entry_08"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_08"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_08"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_08"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_08"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_08"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_08"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_08"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_08"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_08"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_08"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_08"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Entry_08"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Entry_08"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Entry_09" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 5.99159, -25.45999)
+rotation = Vector3(1.49226, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Entry_09"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_09"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_09"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_09"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_09"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_09"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_09"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Entry_09"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Entry_09"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Entry_09"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Entry_09"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Entry_09"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Entry_09"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Entry_09"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Vertical" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 13.5, -25.5)
+rotation = Vector3(1.5708, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_9")
+material_override = SubResource("Blue")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_10")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_11")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_12")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_13")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_14")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_15")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_11")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_12")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_13")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_14")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_15")
+material_override = SubResource("Light")
+
+[node name="Crown_00" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 21.00841, -25.45999)
+rotation = Vector3(1.64934, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Crown_00"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_00"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_00"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_00"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_00"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_00"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_00"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_00"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_00"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_00"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_00"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_00"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Crown_00"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Crown_00"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Crown_01" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 22.01272, -25.30092)
+rotation = Vector3(1.80642, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Crown_01"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_01"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_01"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_01"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_01"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_01"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_01"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_01"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_01"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_01"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_01"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_01"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Crown_01"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Crown_01"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Crown_02" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 22.97977, -24.9867)
+rotation = Vector3(1.9635, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Crown_02"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_02"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_02"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_02"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_02"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_02"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_02"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_02"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_02"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_02"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_02"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_02"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Crown_02"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Crown_02"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Crown_03" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 23.88577, -24.52508)
+rotation = Vector3(2.12058, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Crown_03"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_03"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_03"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_03"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_03"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_03"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_03"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_03"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_03"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_03"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_03"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_03"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Crown_03"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Crown_03"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Crown_04" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 24.7084, -23.9274)
+rotation = Vector3(2.27765, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Crown_04"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_04"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_04"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_04"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_04"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_04"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_04"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_04"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_04"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_04"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_04"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_04"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Crown_04"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Crown_04"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Crown_05" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 25.4274, -23.2084)
+rotation = Vector3(2.43473, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Crown_05"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_05"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_05"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_05"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_05"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_05"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_05"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_05"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_05"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_05"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_05"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_05"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Crown_05"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Crown_05"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Crown_06" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 26.02508, -22.38577)
+rotation = Vector3(2.59181, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Crown_06"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_06"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_06"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_06"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_06"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_06"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_06"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_06"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_06"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_06"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_06"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_06"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Crown_06"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Crown_06"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Crown_07" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 26.4867, -21.47977)
+rotation = Vector3(2.74889, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Crown_07"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_07"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_07"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_07"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_07"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_07"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_07"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_07"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_07"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_07"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_07"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_07"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Crown_07"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Crown_07"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Crown_08" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 26.80092, -20.51272)
+rotation = Vector3(2.90597, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Crown_08"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_08"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_08"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_08"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_08"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_08"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_08"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_08"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_08"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_08"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_08"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_08"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Crown_08"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Crown_08"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Crown_09" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 26.95999, -19.50841)
+rotation = Vector3(3.06305, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Crown_09"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_0")
+material_override = SubResource("Curve")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_09"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_1")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_09"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_09"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_09"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_09"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_09"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Crown_09"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_2")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Crown_09"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_3")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Crown_09"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_4")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Crown_09"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_5")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Crown_09"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_6")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Crown_09"]
+position = Vector3(0, 0.003, 0.48798)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Crown_09"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_8")
+material_override = SubResource("White")
+
+[node name="Overhang" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 27, -3)
+rotation = Vector3(3.14159, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_16")
+material_override = SubResource("Violet")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_17")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_18")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_19")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_20")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_21")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_22")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_18")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_19")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_20")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_21")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_22")
+material_override = SubResource("Light")
+
+[node name="Descent_00" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 26.96217, 13.4944)
+rotation = Vector3(3.21795, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Descent_00"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_23")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_00"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_24")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_00"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_00"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_00"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_00"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_00"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_00"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_00"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_00"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_00"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_00"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Descent_00"]
+position = Vector3(0, 0.003, 0.47385)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Descent_00"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_30")
+material_override = SubResource("White")
+
+[node name="Descent_01" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 26.81175, 14.47169)
+rotation = Vector3(3.37067, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Descent_01"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_23")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_01"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_24")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_01"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_01"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_01"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_01"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_01"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_01"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_01"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_01"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_01"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_01"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Descent_01"]
+position = Vector3(0, 0.003, 0.47385)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Descent_01"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_30")
+material_override = SubResource("White")
+
+[node name="Descent_02" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 26.51442, 15.41473)
+rotation = Vector3(3.52338, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Descent_02"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_23")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_02"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_24")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_02"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_02"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_02"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_02"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_02"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_02"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_02"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_02"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_02"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_02"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Descent_02"]
+position = Vector3(0, 0.003, 0.47385)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Descent_02"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_30")
+material_override = SubResource("White")
+
+[node name="Descent_03" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 26.07708, 16.30156)
+rotation = Vector3(3.6761, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Descent_03"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_23")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_03"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_24")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_03"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_03"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_03"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_03"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_03"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_03"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_03"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_03"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_03"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_03"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Descent_03"]
+position = Vector3(0, 0.003, 0.47385)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Descent_03"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_30")
+material_override = SubResource("White")
+
+[node name="Descent_04" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 25.50993, 17.11154)
+rotation = Vector3(3.82882, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Descent_04"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_23")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_04"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_24")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_04"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_04"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_04"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_04"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_04"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_04"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_04"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_04"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_04"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_04"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Descent_04"]
+position = Vector3(0, 0.003, 0.47385)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Descent_04"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_30")
+material_override = SubResource("White")
+
+[node name="Descent_05" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 24.82616, 17.82582)
+rotation = Vector3(3.98153, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Descent_05"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_23")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_05"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_24")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_05"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_05"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_05"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_05"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_05"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_05"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_05"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_05"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_05"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_05"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Descent_05"]
+position = Vector3(0, 0.003, 0.47385)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Descent_05"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_30")
+material_override = SubResource("White")
+
+[node name="Descent_06" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 24.04169, 18.42776)
+rotation = Vector3(4.13425, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Descent_06"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_23")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_06"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_24")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_06"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_06"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_06"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_06"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_06"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_06"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_06"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_06"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_06"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_06"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Descent_06"]
+position = Vector3(0, 0.003, 0.47385)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Descent_06"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_30")
+material_override = SubResource("White")
+
+[node name="Descent_07" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 23.17478, 18.90336)
+rotation = Vector3(4.28696, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Descent_07"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_23")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_07"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_24")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_07"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_07"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_07"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_07"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_07"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Descent_07"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_25")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Descent_07"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_26")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Descent_07"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_27")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Descent_07"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_28")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Descent_07"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_29")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Descent_07"]
+position = Vector3(0, 0.003, 0.47385)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Descent_07"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_30")
+material_override = SubResource("White")
+
+[node name="ReturnRamp" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 15.72313, 21.65579)
+rotation = Vector3(4.36332, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_31")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_32")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_33")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_34")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_35")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_36")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_37")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_33")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_34")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_35")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_36")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_37")
+material_override = SubResource("Light")
+
+[node name="Exit_00" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 8.22241, 24.34166)
+rotation = Vector3(4.44332, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Exit_00"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_38")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_00"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_39")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_00"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_00"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_00"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_00"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_00"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_00"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_00"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_00"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_00"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_00"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Exit_00"]
+position = Vector3(0, 0.003, 0.49741)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Exit_00"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_45")
+material_override = SubResource("White")
+
+[node name="Exit_01" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 7.20537, 24.53629)
+rotation = Vector3(4.60331, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Exit_01"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_38")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_01"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_39")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_01"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_01"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_01"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_01"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_01"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_01"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_01"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_01"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_01"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_01"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Exit_01"]
+position = Vector3(0, 0.003, 0.49741)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Exit_01"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_45")
+material_override = SubResource("White")
+
+[node name="Exit_02" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 6.17032, 24.5664)
+rotation = Vector3(4.76329, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Exit_02"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_38")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_02"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_39")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_02"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_02"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_02"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_02"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_02"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_02"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_02"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_02"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_02"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_02"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Exit_02"]
+position = Vector3(0, 0.003, 0.49741)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Exit_02"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_45")
+material_override = SubResource("White")
+
+[node name="Exit_03" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 5.14368, 24.43124)
+rotation = Vector3(4.92328, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Exit_03"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_38")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_03"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_39")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_03"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_03"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_03"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_03"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_03"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_03"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_03"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_03"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_03"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_03"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Exit_03"]
+position = Vector3(0, 0.003, 0.49741)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Exit_03"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_45")
+material_override = SubResource("White")
+
+[node name="Exit_04" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 4.15169, 24.13426)
+rotation = Vector3(5.08327, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Exit_04"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_38")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_04"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_39")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_04"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_04"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_04"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_04"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_04"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_04"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_04"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_04"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_04"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_04"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Exit_04"]
+position = Vector3(0, 0.003, 0.49741)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Exit_04"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_45")
+material_override = SubResource("White")
+
+[node name="Exit_05" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 3.21967, 23.68304)
+rotation = Vector3(5.24326, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Exit_05"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_38")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_05"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_39")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_05"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_05"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_05"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_05"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_05"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_05"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_05"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_05"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_05"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_05"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Exit_05"]
+position = Vector3(0, 0.003, 0.49741)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Exit_05"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_45")
+material_override = SubResource("White")
+
+[node name="Exit_06" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 2.37145, 23.0891)
+rotation = Vector3(5.40325, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Exit_06"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_38")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_06"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_39")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_06"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_06"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_06"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_06"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_06"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_06"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_06"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_06"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_06"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_06"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Exit_06"]
+position = Vector3(0, 0.003, 0.49741)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Exit_06"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_45")
+material_override = SubResource("White")
+
+[node name="Exit_07" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 1.62867, 22.36763)
+rotation = Vector3(5.56324, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Exit_07"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_38")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_07"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_39")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_07"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_07"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_07"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_07"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_07"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_07"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_07"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_07"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_07"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_07"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Exit_07"]
+position = Vector3(0, 0.003, 0.49741)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Exit_07"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_45")
+material_override = SubResource("White")
+
+[node name="Exit_08" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 1.01031, 21.53703)
+rotation = Vector3(5.72323, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Exit_08"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_38")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_08"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_39")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_08"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_08"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_08"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_08"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_08"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_08"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_08"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_08"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_08"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_08"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Exit_08"]
+position = Vector3(0, 0.003, 0.49741)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Exit_08"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_45")
+material_override = SubResource("White")
+
+[node name="Exit_09" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 0.53218, 20.61854)
+rotation = Vector3(5.88321, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Exit_09"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_38")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_09"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_39")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_09"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_09"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_09"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_09"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_09"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_09"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_09"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_09"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_09"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_09"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Exit_09"]
+position = Vector3(0, 0.003, 0.49741)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Exit_09"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_45")
+material_override = SubResource("White")
+
+[node name="Exit_10" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 0.20647, 19.6356)
+rotation = Vector3(6.0432, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Exit_10"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_38")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_10"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_39")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_10"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_10"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_10"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_10"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_10"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_10"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_10"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_10"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_10"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_10"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Exit_10"]
+position = Vector3(0, 0.003, 0.49741)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Exit_10"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_45")
+material_override = SubResource("White")
+
+[node name="Exit_11" type="StaticBody3D" parent="WallAndCeiling" groups=["climbable"]]
+position = Vector3(0, 0.04151, 18.61333)
+rotation = Vector3(6.20319, 0, 0)
+collision_layer = 1
+collision_mask = 6
+
+[node name="Track" type="MeshInstance3D" parent="WallAndCeiling/Exit_11"]
+position = Vector3(0, -0.32, 0)
+mesh = SubResource("Profile_38")
+material_override = SubResource("Return")
+
+[node name="Track_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_11"]
+position = Vector3(0, -0.32, 0)
+shape = SubResource("Profile_39")
+
+[node name="WestSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_11"]
+position = Vector3(-5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="WestRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_11"]
+position = Vector3(-5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="WestRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_11"]
+position = Vector3(-5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="WestGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_11"]
+position = Vector3(-4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="WestLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_11"]
+position = Vector3(-5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="EastSpine" type="MeshInstance3D" parent="WallAndCeiling/Exit_11"]
+position = Vector3(5.91, -0.36, 0)
+mesh = SubResource("Profile_40")
+material_override = SubResource("Deep")
+
+[node name="EastRail" type="MeshInstance3D" parent="WallAndCeiling/Exit_11"]
+position = Vector3(5.69, 0.035, 0)
+mesh = SubResource("Profile_41")
+material_override = SubResource("Gold")
+
+[node name="EastRail_Shape" type="CollisionShape3D" parent="WallAndCeiling/Exit_11"]
+position = Vector3(5.69, 0.035, 0)
+shape = SubResource("Profile_42")
+
+[node name="EastGuide" type="MeshInstance3D" parent="WallAndCeiling/Exit_11"]
+position = Vector3(4.99, 0.007, 0)
+mesh = SubResource("Profile_43")
+material_override = SubResource("White")
+
+[node name="EastLamp" type="MeshInstance3D" parent="WallAndCeiling/Exit_11"]
+position = Vector3(5.897, 0.084, 0)
+mesh = SubResource("Profile_44")
+material_override = SubResource("Light")
+
+[node name="Joint" type="MeshInstance3D" parent="WallAndCeiling/Exit_11"]
+position = Vector3(0, 0.003, 0.49741)
+mesh = SubResource("Profile_7")
+material_override = SubResource("Deep")
+
+[node name="Dash" type="MeshInstance3D" parent="WallAndCeiling/Exit_11"]
+position = Vector3(0, 0.006, 0)
+mesh = SubResource("Profile_45")
+material_override = SubResource("White")
+
+[node name="Grip_0" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(2.15, 0.07, 4.42)
+mesh = SubResource("Profile_46")
+material_override = SubResource("Gold")
+
+[node name="Grip_0_Shape" type="CollisionShape3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(2.15, 0.07, 4.42)
+shape = SubResource("Profile_47")
+
+[node name="Grip_0Mark" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(2.15, 0.144, 4.6048)
+mesh = SubResource("Profile_48")
+material_override = SubResource("White")
+
+[node name="Stud_0" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-3.4, 0.11, 4.42)
+mesh = SubResource("Profile_49")
+material_override = SubResource("Mint")
+
+[node name="Stud_0_Shape" type="CollisionShape3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-3.4, 0.11, 4.42)
+shape = SubResource("Profile_50")
+
+[node name="Stud_0Mark" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-3.4, 0.224, 4.7599)
+mesh = SubResource("Profile_51")
+material_override = SubResource("White")
+
+[node name="Grip_1" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-2.15, 0.093, 1.88)
+mesh = SubResource("Profile_52")
+material_override = SubResource("Melon")
+
+[node name="Grip_1_Shape" type="CollisionShape3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-2.15, 0.093, 1.88)
+shape = SubResource("Profile_53")
+
+[node name="Grip_1Mark" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-2.15, 0.19, 2.0648)
+mesh = SubResource("Profile_48")
+material_override = SubResource("White")
+
+[node name="Stud_1" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(3.4, 0.11, 1.88)
+mesh = SubResource("Profile_49")
+material_override = SubResource("Mint")
+
+[node name="Stud_1_Shape" type="CollisionShape3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(3.4, 0.11, 1.88)
+shape = SubResource("Profile_50")
+
+[node name="Stud_1Mark" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(3.4, 0.224, 2.2199)
+mesh = SubResource("Profile_51")
+material_override = SubResource("White")
+
+[node name="Grip_2" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(2.15, 0.116, -0.66)
+mesh = SubResource("Profile_54")
+material_override = SubResource("Gold")
+
+[node name="Grip_2_Shape" type="CollisionShape3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(2.15, 0.116, -0.66)
+shape = SubResource("Profile_55")
+
+[node name="Grip_2Mark" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(2.15, 0.236, -0.4752)
+mesh = SubResource("Profile_48")
+material_override = SubResource("White")
+
+[node name="Stud_2" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-3.4, 0.11, -0.66)
+mesh = SubResource("Profile_49")
+material_override = SubResource("Mint")
+
+[node name="Stud_2_Shape" type="CollisionShape3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-3.4, 0.11, -0.66)
+shape = SubResource("Profile_50")
+
+[node name="Stud_2Mark" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-3.4, 0.224, -0.3201)
+mesh = SubResource("Profile_51")
+material_override = SubResource("White")
+
+[node name="Grip_3" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-2.15, 0.139, -3.2)
+mesh = SubResource("Profile_56")
+material_override = SubResource("Melon")
+
+[node name="Grip_3_Shape" type="CollisionShape3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-2.15, 0.139, -3.2)
+shape = SubResource("Profile_57")
+
+[node name="Grip_3Mark" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-2.15, 0.282, -3.0152)
+mesh = SubResource("Profile_48")
+material_override = SubResource("White")
+
+[node name="Stud_3" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(3.4, 0.11, -3.2)
+mesh = SubResource("Profile_49")
+material_override = SubResource("Mint")
+
+[node name="Stud_3_Shape" type="CollisionShape3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(3.4, 0.11, -3.2)
+shape = SubResource("Profile_50")
+
+[node name="Stud_3Mark" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(3.4, 0.224, -2.8601)
+mesh = SubResource("Profile_51")
+material_override = SubResource("White")
+
+[node name="Rib" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(0, 0.0825, -5.58)
+mesh = SubResource("Profile_58")
+material_override = SubResource("Gold")
+
+[node name="Rib_Shape" type="CollisionShape3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(0, 0.0825, -5.58)
+shape = SubResource("Profile_59")
+
+[node name="RibMark" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(0, 0.169, -5.4183)
+mesh = SubResource("Profile_60")
+material_override = SubResource("White")
+
+[node name="Go59L" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-0.2769, 0.022, 5.9)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_61")
+material_override = SubResource("White")
+
+[node name="Go59R" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(0.2769, 0.022, 5.9)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_61")
+material_override = SubResource("White")
+
+[node name="Go35L" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-0.2769, 0.022, 3.5)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_61")
+material_override = SubResource("White")
+
+[node name="Go35R" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(0.2769, 0.022, 3.5)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_61")
+material_override = SubResource("White")
+
+[node name="Go11L" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-0.2769, 0.022, 1.1)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_61")
+material_override = SubResource("White")
+
+[node name="Go11R" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(0.2769, 0.022, 1.1)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_61")
+material_override = SubResource("White")
+
+[node name="Go-13L" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-0.2769, 0.022, -1.3)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_61")
+material_override = SubResource("White")
+
+[node name="Go-13R" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(0.2769, 0.022, -1.3)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_61")
+material_override = SubResource("White")
+
+[node name="Go-37L" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(-0.2769, 0.022, -3.7)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_61")
+material_override = SubResource("White")
+
+[node name="Go-37R" type="MeshInstance3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(0.2769, 0.022, -3.7)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_61")
+material_override = SubResource("White")
+
+[node name="Ridge_0" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0, 0.06, 12)
+mesh = SubResource("Profile_62")
+material_override = SubResource("Mint")
+
+[node name="Ridge_0_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0, 0.06, 12)
+shape = SubResource("Profile_63")
+
+[node name="Ridge_0Mark" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0, 0.124, 12.2013)
+mesh = SubResource("Profile_64")
+material_override = SubResource("White")
+
+[node name="Axis_0L" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-0.3003, 0.022, 10.58)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Axis_0R" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0.3003, 0.022, 10.58)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Pad_1" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.34, 0.112, 9)
+mesh = SubResource("Profile_66")
+material_override = SubResource("Melon")
+
+[node name="Pad_1_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.34, 0.112, 9)
+shape = SubResource("Profile_67")
+
+[node name="Pad_1Mark" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.34, 0.228, 9.3795)
+mesh = SubResource("Profile_68")
+material_override = SubResource("White")
+
+[node name="Lug_1" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.84, 0.065, 9)
+mesh = SubResource("Profile_69")
+material_override = SubResource("Berry")
+
+[node name="Lug_1_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.84, 0.065, 9)
+shape = SubResource("Profile_70")
+
+[node name="Lug_1Mark" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.84, 0.134, 9.2541)
+mesh = SubResource("Profile_71")
+material_override = SubResource("White")
+
+[node name="Axis_1L" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-0.3003, 0.022, 7.58)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Axis_1R" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0.3003, 0.022, 7.58)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Pad_2" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.34, 0.134, 6)
+mesh = SubResource("Profile_72")
+material_override = SubResource("Gold")
+
+[node name="Pad_2_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.34, 0.134, 6)
+shape = SubResource("Profile_73")
+
+[node name="Pad_2Mark" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.34, 0.272, 6.3795)
+mesh = SubResource("Profile_68")
+material_override = SubResource("White")
+
+[node name="Lug_2" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.84, 0.065, 6)
+mesh = SubResource("Profile_69")
+material_override = SubResource("Berry")
+
+[node name="Lug_2_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.84, 0.065, 6)
+shape = SubResource("Profile_70")
+
+[node name="Lug_2Mark" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.84, 0.134, 6.2541)
+mesh = SubResource("Profile_71")
+material_override = SubResource("White")
+
+[node name="Axis_2L" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-0.3003, 0.022, 4.58)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Axis_2R" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0.3003, 0.022, 4.58)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Ridge_3" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0, 0.087, 3)
+mesh = SubResource("Profile_74")
+material_override = SubResource("Mint")
+
+[node name="Ridge_3_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0, 0.087, 3)
+shape = SubResource("Profile_75")
+
+[node name="Ridge_3Mark" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0, 0.178, 3.2013)
+mesh = SubResource("Profile_64")
+material_override = SubResource("White")
+
+[node name="Axis_3L" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-0.3003, 0.022, 1.58)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Axis_3R" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0.3003, 0.022, 1.58)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Pad_4" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.34, 0.09, 0)
+mesh = SubResource("Profile_76")
+material_override = SubResource("Melon")
+
+[node name="Pad_4_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.34, 0.09, 0)
+shape = SubResource("Profile_77")
+
+[node name="Pad_4Mark" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.34, 0.184, 0.3795)
+mesh = SubResource("Profile_68")
+material_override = SubResource("White")
+
+[node name="Lug_4" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.84, 0.065, 0)
+mesh = SubResource("Profile_69")
+material_override = SubResource("Berry")
+
+[node name="Lug_4_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.84, 0.065, 0)
+shape = SubResource("Profile_70")
+
+[node name="Lug_4Mark" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.84, 0.134, 0.2541)
+mesh = SubResource("Profile_71")
+material_override = SubResource("White")
+
+[node name="Axis_4L" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-0.3003, 0.022, -1.42)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Axis_4R" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0.3003, 0.022, -1.42)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Pad_5" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.34, 0.112, -3)
+mesh = SubResource("Profile_66")
+material_override = SubResource("Gold")
+
+[node name="Pad_5_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.34, 0.112, -3)
+shape = SubResource("Profile_67")
+
+[node name="Pad_5Mark" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.34, 0.228, -2.6205)
+mesh = SubResource("Profile_68")
+material_override = SubResource("White")
+
+[node name="Lug_5" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.84, 0.065, -3)
+mesh = SubResource("Profile_69")
+material_override = SubResource("Berry")
+
+[node name="Lug_5_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.84, 0.065, -3)
+shape = SubResource("Profile_70")
+
+[node name="Lug_5Mark" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.84, 0.134, -2.7459)
+mesh = SubResource("Profile_71")
+material_override = SubResource("White")
+
+[node name="Axis_5L" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-0.3003, 0.022, -4.42)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Axis_5R" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0.3003, 0.022, -4.42)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Ridge_6" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0, 0.114, -6)
+mesh = SubResource("Profile_78")
+material_override = SubResource("Mint")
+
+[node name="Ridge_6_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0, 0.114, -6)
+shape = SubResource("Profile_79")
+
+[node name="Ridge_6Mark" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0, 0.232, -5.7987)
+mesh = SubResource("Profile_64")
+material_override = SubResource("White")
+
+[node name="Axis_6L" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-0.3003, 0.022, -7.42)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Axis_6R" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0.3003, 0.022, -7.42)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Pad_7" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.34, 0.156, -9)
+mesh = SubResource("Profile_80")
+material_override = SubResource("Melon")
+
+[node name="Pad_7_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.34, 0.156, -9)
+shape = SubResource("Profile_81")
+
+[node name="Pad_7Mark" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.34, 0.316, -8.6205)
+mesh = SubResource("Profile_68")
+material_override = SubResource("White")
+
+[node name="Lug_7" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.84, 0.065, -9)
+mesh = SubResource("Profile_69")
+material_override = SubResource("Berry")
+
+[node name="Lug_7_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.84, 0.065, -9)
+shape = SubResource("Profile_70")
+
+[node name="Lug_7Mark" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.84, 0.134, -8.7459)
+mesh = SubResource("Profile_71")
+material_override = SubResource("White")
+
+[node name="Axis_7L" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-0.3003, 0.022, -10.42)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Axis_7R" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0.3003, 0.022, -10.42)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Pad_8" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.34, 0.09, -12)
+mesh = SubResource("Profile_76")
+material_override = SubResource("Gold")
+
+[node name="Pad_8_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.34, 0.09, -12)
+shape = SubResource("Profile_77")
+
+[node name="Pad_8Mark" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-2.34, 0.184, -11.6205)
+mesh = SubResource("Profile_68")
+material_override = SubResource("White")
+
+[node name="Lug_8" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.84, 0.065, -12)
+mesh = SubResource("Profile_69")
+material_override = SubResource("Berry")
+
+[node name="Lug_8_Shape" type="CollisionShape3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.84, 0.065, -12)
+shape = SubResource("Profile_70")
+
+[node name="Lug_8Mark" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(2.84, 0.134, -11.7459)
+mesh = SubResource("Profile_71")
+material_override = SubResource("White")
+
+[node name="Axis_8L" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-0.3003, 0.022, -13.42)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="Axis_8R" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(0.3003, 0.022, -13.42)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_65")
+material_override = SubResource("White")
+
+[node name="LeftPanel0" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-5.3, 0.014, 12)
+mesh = SubResource("Profile_82")
+material_override = SubResource("Light")
+
+[node name="LeftPanel1" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-5.3, 0.014, 6)
+mesh = SubResource("Profile_82")
+material_override = SubResource("Light")
+
+[node name="LeftPanel2" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-5.3, 0.014, 0)
+mesh = SubResource("Profile_82")
+material_override = SubResource("Light")
+
+[node name="LeftPanel3" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-5.3, 0.014, -6)
+mesh = SubResource("Profile_82")
+material_override = SubResource("Light")
+
+[node name="LeftPanel4" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(-5.3, 0.014, -12)
+mesh = SubResource("Profile_82")
+material_override = SubResource("Light")
+
+[node name="Left1" type="OmniLight3D" parent="WallAndCeiling"]
+position = Vector3(-4.9, 24.7, 8)
+light_color = Color(0.87, 0.95, 1, 1)
+light_energy = 1.35
+omni_range = 10.0
+omni_attenuation = 0.78
+
+[node name="Left15" type="OmniLight3D" parent="WallAndCeiling"]
+position = Vector3(-4.9, 24.7, -6)
+light_color = Color(0.87, 0.95, 1, 1)
+light_energy = 1.35
+omni_range = 10.0
+omni_attenuation = 0.78
+
+[node name="Left27" type="OmniLight3D" parent="WallAndCeiling"]
+position = Vector3(-4.9, 24.7, -18)
+light_color = Color(0.87, 0.95, 1, 1)
+light_energy = 1.35
+omni_range = 10.0
+omni_attenuation = 0.78
+
+[node name="LeftStripe0" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(-3.5, 0.008, 5)
+rotation = Vector3(0, -0.38, 0)
+mesh = SubResource("Profile_83")
+material_override = SubResource("Mint")
+
+[node name="LeftStripe1" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(-3.5, 0.008, 1.75)
+rotation = Vector3(0, -0.38, 0)
+mesh = SubResource("Profile_83")
+material_override = SubResource("Mint")
+
+[node name="LeftStripe2" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(-3.5, 0.008, -1.5)
+rotation = Vector3(0, -0.38, 0)
+mesh = SubResource("Profile_83")
+material_override = SubResource("Mint")
+
+[node name="LeftStripe3" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(-3.5, 0.008, -4.75)
+rotation = Vector3(0, -0.38, 0)
+mesh = SubResource("Profile_83")
+material_override = SubResource("Mint")
+
+[node name="RightPanel0" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(5.3, 0.014, 12)
+mesh = SubResource("Profile_82")
+material_override = SubResource("Light")
+
+[node name="RightPanel1" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(5.3, 0.014, 6)
+mesh = SubResource("Profile_82")
+material_override = SubResource("Light")
+
+[node name="RightPanel2" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(5.3, 0.014, 0)
+mesh = SubResource("Profile_82")
+material_override = SubResource("Light")
+
+[node name="RightPanel3" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(5.3, 0.014, -6)
+mesh = SubResource("Profile_82")
+material_override = SubResource("Light")
+
+[node name="RightPanel4" type="MeshInstance3D" parent="WallAndCeiling/Overhang"]
+position = Vector3(5.3, 0.014, -12)
+mesh = SubResource("Profile_82")
+material_override = SubResource("Light")
+
+[node name="Right1" type="OmniLight3D" parent="WallAndCeiling"]
+position = Vector3(4.9, 24.7, 8)
+light_color = Color(0.87, 0.95, 1, 1)
+light_energy = 1.35
+omni_range = 10.0
+omni_attenuation = 0.78
+
+[node name="Right15" type="OmniLight3D" parent="WallAndCeiling"]
+position = Vector3(4.9, 24.7, -6)
+light_color = Color(0.87, 0.95, 1, 1)
+light_energy = 1.35
+omni_range = 10.0
+omni_attenuation = 0.78
+
+[node name="Right27" type="OmniLight3D" parent="WallAndCeiling"]
+position = Vector3(4.9, 24.7, -18)
+light_color = Color(0.87, 0.95, 1, 1)
+light_energy = 1.35
+omni_range = 10.0
+omni_attenuation = 0.78
+
+[node name="RightStripe0" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(3.5, 0.008, 5)
+rotation = Vector3(0, 0.38, 0)
+mesh = SubResource("Profile_83")
+material_override = SubResource("Mint")
+
+[node name="RightStripe1" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(3.5, 0.008, 1.75)
+rotation = Vector3(0, 0.38, 0)
+mesh = SubResource("Profile_83")
+material_override = SubResource("Mint")
+
+[node name="RightStripe2" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(3.5, 0.008, -1.5)
+rotation = Vector3(0, 0.38, 0)
+mesh = SubResource("Profile_83")
+material_override = SubResource("Mint")
+
+[node name="RightStripe3" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(3.5, 0.008, -4.75)
+rotation = Vector3(0, 0.38, 0)
+mesh = SubResource("Profile_83")
+material_override = SubResource("Mint")
+
+[node name="Path_0L" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(-0.5655, 0.022, 4.55)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_84")
+material_override = SubResource("White")
+
+[node name="Path_0R" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(0.5655, 0.022, 4.55)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_84")
+material_override = SubResource("White")
+
+[node name="Path_1L" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(-0.5655, 0.022, 1.35)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_84")
+material_override = SubResource("White")
+
+[node name="Path_1R" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(0.5655, 0.022, 1.35)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_84")
+material_override = SubResource("White")
+
+[node name="Path_2L" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(-0.5655, 0.022, -1.85)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_84")
+material_override = SubResource("White")
+
+[node name="Path_2R" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(0.5655, 0.022, -1.85)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_84")
+material_override = SubResource("White")
+
+[node name="Path_3L" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(-0.5655, 0.022, -5.05)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_84")
+material_override = SubResource("White")
+
+[node name="Path_3R" type="MeshInstance3D" parent="WallAndCeiling/ReturnRamp"]
+position = Vector3(0.5655, 0.022, -5.05)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_84")
+material_override = SubResource("White")
+
+[node name="Approach" type="Node3D" parent="WallAndCeiling"]
+position = Vector3(0, 0, 0)
+
+[node name="Lane_L0" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-4.98, 0.008, 15)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_L1" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-4.98, 0.008, 12.15)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_L2" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-4.98, 0.008, 9.3)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_L3" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-4.98, 0.008, 6.45)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_L4" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-4.98, 0.008, 3.6)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_L5" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-4.98, 0.008, 0.75)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_L6" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-4.98, 0.008, -2.1)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_L7" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-4.98, 0.008, -4.95)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_L8" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-4.98, 0.008, -7.8)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_L9" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-4.98, 0.008, -10.65)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_L10" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-4.98, 0.008, -13.5)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_L11" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-4.98, 0.008, -16.35)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_R0" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(4.98, 0.008, 15)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_R1" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(4.98, 0.008, 12.15)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_R2" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(4.98, 0.008, 9.3)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_R3" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(4.98, 0.008, 6.45)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_R4" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(4.98, 0.008, 3.6)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_R5" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(4.98, 0.008, 0.75)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_R6" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(4.98, 0.008, -2.1)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_R7" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(4.98, 0.008, -4.95)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_R8" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(4.98, 0.008, -7.8)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_R9" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(4.98, 0.008, -10.65)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_R10" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(4.98, 0.008, -13.5)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Lane_R11" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(4.98, 0.008, -16.35)
+mesh = SubResource("Profile_85")
+material_override = SubResource("Blue")
+
+[node name="Chevron0L" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-0.5538, 0.022, 10)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_86")
+material_override = SubResource("Blue")
+
+[node name="Chevron0R" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(0.5538, 0.022, 10)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_86")
+material_override = SubResource("Blue")
+
+[node name="Chevron1L" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-0.5538, 0.022, 4.3)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_86")
+material_override = SubResource("Blue")
+
+[node name="Chevron1R" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(0.5538, 0.022, 4.3)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_86")
+material_override = SubResource("Blue")
+
+[node name="Chevron2L" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-0.5538, 0.022, -1.4)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_86")
+material_override = SubResource("Blue")
+
+[node name="Chevron2R" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(0.5538, 0.022, -1.4)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_86")
+material_override = SubResource("Blue")
+
+[node name="Chevron3L" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-0.5538, 0.022, -7.1)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_86")
+material_override = SubResource("Blue")
+
+[node name="Chevron3R" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(0.5538, 0.022, -7.1)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_86")
+material_override = SubResource("Blue")
+
+[node name="Chevron4L" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-0.5538, 0.022, -12.8)
+rotation = Vector3(0, 0.54, 0)
+mesh = SubResource("Profile_86")
+material_override = SubResource("Blue")
+
+[node name="Chevron4R" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(0.5538, 0.022, -12.8)
+rotation = Vector3(0, -0.54, 0)
+mesh = SubResource("Profile_86")
+material_override = SubResource("Blue")
+
+[node name="Start" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(0, 0.009, -15.6)
+mesh = SubResource("Profile_87")
+material_override = SubResource("Deep")
+
+[node name="StartLabel" type="Label3D" parent="WallAndCeiling/Approach"]
+position = Vector3(0, 0.023, -15.6)
+rotation = Vector3(-1.5708, 0, 0)
+pixel_size = 0.0078
+font_size = 100
+outline_size = 0
+text = "04   /   WALL  +  CEILING"
+modulate = Color(1, 0.98, 0.88, 1)
+
+[node name="Banner" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(0, 0.009, 2)
+mesh = SubResource("Profile_88")
+material_override = SubResource("Blue")
+
+[node name="BannerLabel" type="Label3D" parent="WallAndCeiling/Approach"]
+position = Vector3(0, 0.03, 2)
+rotation = Vector3(-1.5708, 0, 0)
+pixel_size = 0.01
+font_size = 100
+outline_size = 0
+text = "360    /    LOOP"
+modulate = Color(1, 0.98, 0.88, 1)
+
+[node name="Route0A" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-30, 0.01, 15.82)
+rotation = Vector3(0, 0.59, 0)
+mesh = SubResource("Profile_89")
+material_override = SubResource("Blue")
+
+[node name="Route0B" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-30, 0.01, 16.98)
+rotation = Vector3(0, -0.59, 0)
+mesh = SubResource("Profile_89")
+material_override = SubResource("Blue")
+
+[node name="Route1A" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-25.8, 0.01, 15.82)
+rotation = Vector3(0, 0.59, 0)
+mesh = SubResource("Profile_89")
+material_override = SubResource("Blue")
+
+[node name="Route1B" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-25.8, 0.01, 16.98)
+rotation = Vector3(0, -0.59, 0)
+mesh = SubResource("Profile_89")
+material_override = SubResource("Blue")
+
+[node name="Route2A" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-21.6, 0.01, 15.82)
+rotation = Vector3(0, 0.59, 0)
+mesh = SubResource("Profile_89")
+material_override = SubResource("Blue")
+
+[node name="Route2B" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-21.6, 0.01, 16.98)
+rotation = Vector3(0, -0.59, 0)
+mesh = SubResource("Profile_89")
+material_override = SubResource("Blue")
+
+[node name="Route3A" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-17.4, 0.01, 15.82)
+rotation = Vector3(0, 0.59, 0)
+mesh = SubResource("Profile_89")
+material_override = SubResource("Blue")
+
+[node name="Route3B" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-17.4, 0.01, 16.98)
+rotation = Vector3(0, -0.59, 0)
+mesh = SubResource("Profile_89")
+material_override = SubResource("Blue")
+
+[node name="Route4A" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-13.2, 0.01, 15.82)
+rotation = Vector3(0, 0.59, 0)
+mesh = SubResource("Profile_89")
+material_override = SubResource("Blue")
+
+[node name="Route4B" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-13.2, 0.01, 16.98)
+rotation = Vector3(0, -0.59, 0)
+mesh = SubResource("Profile_89")
+material_override = SubResource("Blue")
+
+[node name="Route5A" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-9, 0.01, 15.82)
+rotation = Vector3(0, 0.59, 0)
+mesh = SubResource("Profile_89")
+material_override = SubResource("Blue")
+
+[node name="Route5B" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-9, 0.01, 16.98)
+rotation = Vector3(0, -0.59, 0)
+mesh = SubResource("Profile_89")
+material_override = SubResource("Blue")
+
+[node name="Route6A" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-4.8, 0.01, 15.82)
+rotation = Vector3(0, 0.59, 0)
+mesh = SubResource("Profile_89")
+material_override = SubResource("Blue")
+
+[node name="Route6B" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-4.8, 0.01, 16.98)
+rotation = Vector3(0, -0.59, 0)
+mesh = SubResource("Profile_89")
+material_override = SubResource("Blue")
+
+[node name="Wayfinding" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-23, 0.01, 18.6)
+mesh = SubResource("Profile_90")
+material_override = SubResource("Deep")
+
+[node name="WayLabel" type="Label3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-23, 0.026, 18.6)
+rotation = Vector3(-1.5708, 0, 0)
+pixel_size = 0.008
+font_size = 100
+outline_size = 0
+text = "04    WALL  +  CEILING      >>>"
+modulate = Color(1, 0.98, 0.88, 1)
+
+[node name="TurnSign" type="MeshInstance3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-30.4, 0.009, 10.2)
+mesh = SubResource("Profile_91")
+material_override = SubResource("Blue")
+
+[node name="TurnLabel" type="Label3D" parent="WallAndCeiling/Approach"]
+position = Vector3(-30.4, 0.026, 10.2)
+rotation = Vector3(-1.5708, 0, 0)
+pixel_size = 0.0048
+font_size = 100
+outline_size = 0
+text = "360  LOOP   >>>"
+modulate = Color(1, 0.98, 0.88, 1)
+
+[node name="ClimbLight" type="OmniLight3D" parent="WallAndCeiling"]
+position = Vector3(0, 13, -20)
+light_color = Color(0.87, 0.94, 1, 1)
+light_energy = 1.15
+omni_range = 11
+omni_attenuation = 0.85
+
+[node name="RampLight" type="OmniLight3D" parent="WallAndCeiling"]
+position = Vector3(0, 14, 17)
+light_color = Color(1, 0.97, 0.92, 1)
+light_energy = 1.25
+omni_range = 12
+omni_attenuation = 0.85
+
+[node name="Title" type="Label3D" parent="WallAndCeiling/Vertical"]
+position = Vector3(0, 0.025, 6.42)
+rotation = Vector3(-1.5708, 0, 0)
+pixel_size = 0.007
+font_size = 100
+outline_size = 0
+text = "04   /   ASCENT"
+modulate = Color(1, 0.98, 0.88, 1)
