@@ -47,6 +47,9 @@ func _setup(p: GPUParticles3D,kind: String) -> void:
     p.explosiveness = .91 if kind!="plume" else .18
     p.amount = 32 if hot else (10 if powder else 16)
     p.lifetime = .65 if powder else (.16 if hot else .31)
+    if kind=="wire":
+        p.amount = 5
+        p.lifetime = .115
     p.visibility_aabb = AABB(Vector3(-7,-7,-7),Vector3.ONE*14)
     p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     var m := ParticleProcessMaterial.new()
@@ -85,7 +88,7 @@ func _setup(p: GPUParticles3D,kind: String) -> void:
             beam = puff
         else:
             var spark := BoxMesh.new()
-            spark.size = Vector3(.018,.155,.018)
+            spark.size = Vector3(.009,.058,.009) if kind=="wire" else Vector3(.018,.155,.018)
             beam = spark
         var fire := ShaderMaterial.new()
         fire.shader = HEAT
@@ -141,6 +144,13 @@ func flash(point: Vector3,axis: Vector3,impact: bool) -> void:
     _burst("spark" if impact else "flash",point,axis)
     _burst("smoke",point,axis)
     _light(point,Color("#ff8e37"),8.0)
+
+func wire_contact(point: Vector3,normal: Vector3) -> void:
+    _burst("spark",point,normal)
+    _burst("dust",point,normal)
+
+func wire_spark(point: Vector3,normal: Vector3) -> void:
+    _burst("wire",point,normal)
 
 func clamp_burst(point: Vector3,normal: Vector3) -> void:
     emissions.anchor += 1

@@ -9,6 +9,7 @@
 
 [ext_resource type="Script" path="res://scripts/TraversalFX.gd" id="6_fx"]
 [ext_resource type="Script" path="res://scripts/RangeEffects.gd" id="7_range"]
+[ext_resource type="Script" path="res://scripts/GrappleSystem.gd" id="8_wire"]
 
 [sub_resource type="SphereShape3D" id="PadProbe"]
 radius = 0.125
@@ -214,6 +215,9 @@ emitting = false
 [node name="Thruster_R" type="GPUParticles3D" parent="TraversalFX"]
 position = Vector3(0.345, 1.072, 1.215)
 emitting = false
+
+[node name="GrappleSystem" type="Node3D" parent="."]
+script = ExtResource("8_wire")
 
 [node name="RangeEffects" type="Node3D" parent="."]
 script = ExtResource("7_range")

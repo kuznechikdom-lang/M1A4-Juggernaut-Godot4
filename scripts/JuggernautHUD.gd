@@ -208,7 +208,10 @@ func _compass() -> void:
     var active := warn_left>0
     var tint := AMBER if active else CYAN
     _plate(Vector2(cx-169,93),338,44,tint,Color(INK,.9))
-    _text(Vector2(cx,118),"COMBAT MODE  //  "+("CAUTION" if active else "SYSTEM READY"),17,tint,true,true)
+    var system := "SYSTEM READY"
+    if walker.anchor_locked or walker.lock_requested:
+        system = "FOOT LOCK" if walker.anchor_locked else "SEATING"
+    _text(Vector2(cx,118),"COMBAT MODE  //  "+("CAUTION" if active else system),17,tint,true,true)
     _bar(Vector2(cx-153,125),308,4,1.0,tint,36)
     if active:
         var at := Vector2(canvas.x-362,44)
@@ -234,10 +237,12 @@ func _port() -> void:
     var lower := Vector2(40,canvas.y-162)
     for i in 2:
         var row := lower+Vector2(0,i*40)
-        _plate(row,285,34)
-        _text(row+Vector2(14,23),"WIRE ANCHOR  "+("L" if i==0 else "R"),15,WHITE)
-        var state := "DEPLOYED" if walker.anchor_locked else ("SEATING" if walker.lock_requested else "READY")
-        _text(row+Vector2(182,23),state,15,AMBER if walker.anchor_locked else CYAN,false,true)
+        var state: String = walker.grapple.label(i)
+        var deployed := state.begins_with("DEPLOYED")
+        var tint := AMBER if deployed else CYAN
+        _plate(row,400 if deployed else 285,34,tint if deployed else TRIM)
+        _text(row+Vector2(14,23),"WIRE ANCHOR "+("L" if i==0 else "R"),15,CYAN)
+        _text(row+Vector2(158,23),state,15,tint,false,true)
     lower.y += 80
     _plate(lower,285,48)
     _text(lower+Vector2(14,22),"THRUSTER FUEL",15,WHITE)

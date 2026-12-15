@@ -40,6 +40,7 @@ const CLIMB_SPEED := 4.35
 @onready var hull: CollisionShape3D = $ChassisCollider
 const WINDUP := 0.12
 @onready var legs := $Legs
+@onready var grapple := $GrappleSystem
 @onready var skeleton: Skeleton3D = $XM2/Rig_Juggernaut/Skeleton3D
 @onready var belly: RayCast3D = $BellyFeeler
 @onready var collapse := $Collapse
@@ -111,7 +112,7 @@ const MAGNIFICATIONS := [1.0,2.0,4.0,8.0,15.0,30.0]
 @export_range(3,30,.5) var zoom_response := 14.0
 
 func _register_controls() -> void:
-    var keys := {&"drift":KEY_CTRL,&"anchor_lock":KEY_X,&"jump":KEY_SPACE,
+    var keys := {&"grapple_fire":KEY_T,&"drift":KEY_CTRL,&"anchor_lock":KEY_X,&"jump":KEY_SPACE,
         &"sprint":KEY_SHIFT,&"toggle_view":KEY_B,&"free_look":KEY_C,
         &"stance_up":KEY_R,&"stance_down":KEY_F,&"ragdoll_toggle":KEY_K}
     var buttons := {&"fire_cannon":MOUSE_BUTTON_LEFT,&"zoom_toggle":MOUSE_BUTTON_RIGHT,
@@ -187,7 +188,9 @@ func _look(motion: Vector2) -> void:
     if free_look and not first_person:
         orbit_yaw = wrapf(orbit_yaw-motion.x*.0031,-PI,PI)
         orbit_pitch = clampf(orbit_pitch-motion.y*.0026,-1.45,1.42)
-    elif not collapse.busy():
+    # The winch aligns the hull to the landing normal. Never buffer
+    # pitch or roll for a sudden turn on release.
+    elif not collapse.busy() and not grapple.pulling():
         motion /= current_zoom
         if not adhesion_active:
             air_motion += motion*air_sensitivity
@@ -215,6 +218,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
             first_person = false
             _unlock()
             yaw_pending = 0.0
+            grapple.reset()
             legs.set_powered(false)
             collapse.cut_power(velocity)
             windup_left = 0.0
@@ -225,8 +229,18 @@ func _unhandled_key_input(event: InputEvent) -> void:
         if event.is_action_pressed(&"toggle_view") and chase:
             first_person = not first_person
             free_look = false
+        elif event.is_action_pressed(&"grapple_fire"):
+            grapple.toggle()
         elif event.is_action_pressed(&"jump"):
             _unlock()
+            var boost_out: bool = grapple.pulling()
+            grapple.release()
+            if boost_out:
+                # Carry the current tangent into a single boost off the line.
+                velocity = velocity.slide(gravity_up)+gravity_up*maxf(jump_force,velocity.dot(gravity_up))
+                $TraversalFX.boost()
+                spring_rate.y = 1.6
+                detach_time = .19
             jump_queued = adhesion_active and windup_left<=0.0
         elif event.is_action_pressed(&"anchor_lock"):
             if anchor_locked or lock_requested:
@@ -637,8 +651,8 @@ func _air_turn(dt: float) -> void:
     up_direction = surface_normal
     global_position += pod-hull.global_position
 
-# Require three local-down rays on climbable geometry, including on ascent.
-func _catch_surface() -> bool:
+# Require three local-down rays on a climbable surface or the grapple plane.
+func _catch_surface(grapple_normal: Vector3 = Vector3.ZERO) -> bool:
     var up := global_basis.y
     var hits := 0
     var sum := Vector3.ZERO
@@ -646,9 +660,14 @@ func _catch_surface() -> bool:
     for l in legs.limbs:
         var start: Vector3 = global_position+global_basis*Vector3(l.home.x,hull.position.y,l.home.z)
         var hit := probe(start,start-up*(hull.position.y+grab_range))
-        if hit.is_empty() or not hit.collider.is_in_group("climbable"):
+        if hit.is_empty():
             continue
         var n: Vector3 = hit.normal
+        if grapple_normal.is_zero_approx():
+            if not hit.collider.is_in_group("climbable"):
+                continue
+        elif n.dot(grapple_normal)<.9:
+            continue
         if n.dot(up)<=.35 or (hits>0 and n.dot(sum.normalized())<.78):
             continue
         if velocity.dot(n)>.25 and start.distance_to(hit.position)>hull.position.y+.16:
@@ -770,6 +789,7 @@ func stance_speed() -> float:
 
 func drive(dt: float, direction: Vector3, fast: bool) -> void:
     clock += dt
+    grapple.begin_tick(dt)
     aim_pitch = lerpf(aim_pitch,pitch_goal,1.0-exp(-_response()*dt))
     stance_height_ratio = lerpf(stance_height_ratio,stance_goal,1.0-exp(-8.0*dt))
     var ratio := stance_height_ratio
@@ -814,7 +834,9 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
             _take_off(true)
     if anchor_locked and footprint_count<4:
         _unlock()
-    if anchor_locked:
+    if grapple.pulling():
+        grapple.move_body(dt)
+    elif anchor_locked:
         velocity = Vector3.ZERO
     elif adhesion_active:
         var desired := direction.slide(surface_normal).limit_length()*top_speed
@@ -861,6 +883,7 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
     legs.solve(dt)
     _anchor()
     $RangeEffects.advance(dt)
+    grapple.pose(dt)
     _update_sensor()
     measured_speed = velocity.length()
     grounded_legs = legs.grounded_legs if adhesion_active else 0
