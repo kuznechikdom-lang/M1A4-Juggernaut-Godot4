@@ -20,7 +20,10 @@ extends CharacterBody3D
 @export_range(1, 1.6, 0.01) var low_stance_speed := 1.22
 @export_range(0.35, 1, 0.01) var high_stance_speed := 0.72
 @export_range(0, 1, 0.01) var stance_height_ratio := 0.5
+@export_range(0.0, .12, .005, "suffix:m") var crouch_collider_lift := .075
 @export_group("Suspension")
+@export_range(.01, .14, .005, "suffix:m") var load_shift := .065
+@export_range(.25, 2.0, .05) var edge_torque := 1.0
 @export_range(60, 420, 1) var spring_stiffness := 196.0
 ## 1.0 selects critical damping (c = 2 sqrt(k), for unit mass).
 @export_range(0.5, 2, 0.01) var spring_damping := 1.0
@@ -33,6 +36,12 @@ const WINDUP := 0.12
 @onready var belly: RayCast3D = $BellyFeeler
 @onready var collapse := $Collapse
 @onready var chase := get_node_or_null("../Chase")
+var gravity_up: Vector3 = -Vector3(ProjectSettings.get_setting("physics/3d/default_gravity_vector")).normalized()
+var footprint_count := 0
+var tip_rate := Vector2.ZERO
+var tip_angle := Vector2.ZERO
+var weight_offset := Vector3.ZERO
+var edge_slide := Vector3.ZERO
 var surface_normal := Vector3.UP
 var view_frame := Basis.IDENTITY
 var view_yaw := 0.0
@@ -168,22 +177,49 @@ func _follow_ground(center: Dictionary,travel: Vector3,dt: float) -> void:
         support = center.normal
     if not _within_limit(support,up):
         support = up
-    var total: Vector3 = support*6.0+legs.contact_normals(support)
+    var planted: Vector3 = legs.contact_normals(support)
+    var total: Vector3 = support*6.0+planted
     if not travel.is_zero_approx():
         for span: float in [.8,1.9]:
             var ahead := global_position+travel.normalized()*span
             var hit := probe(global_position+up*.9,ahead-up*.64)
             if not hit.is_empty() and _within_limit(hit.normal,up) and _within_limit(hit.normal,support):
                 total += hit.normal
+    if total.is_zero_approx():
+        return
     var goal := total.normalized()
     if _within_limit(goal,up):
-        _orient(up.slerp(goal,1.0-exp(-12.0*dt)).normalized())
+        var tilt := Quaternion.IDENTITY.slerp(Quaternion(up,goal),1.0-exp(-12.0*dt))
+        _orient((tilt*up).normalized())
 
 func _survey() -> void:
-    grounded_legs = legs.survey(global_transform)
+    footprint_count = legs.survey(global_transform)
+
+func _lose_support() -> void:
+    if not adhesion_active:
+        return
+    var center := Vector3.ZERO
+    var count := 0
+    for l in legs.limbs:
+        if l.supported and l.grounded:
+            center += to_local(l.foot.global_position)
+            count += 1
+    _take_off(false)
+    if surface_normal.dot(gravity_up)<.74 or count==0:
+        return
+    # Gravity acting at the COG about the remaining line of contact.
+    # Divide the moment by a unit-mass inertia with a parallel-axis term.
+    var arm := -(center/count).slide(Vector3.UP).limit_length(2.5)
+    var torque := arm.cross(global_basis.transposed()*(-gravity_up*GRAVITY))
+    tip_rate = Vector2(torque.x,torque.z)*edge_torque/(.72+arm.length_squared())
+    edge_slide = (global_basis*arm).slide(gravity_up).normalized()
+    detach_time = .24
 
 func _take_off(launch: bool) -> void:
     adhesion_active = false
+    edge_slide = Vector3.ZERO
+    tip_angle = Vector2.ZERO
+    tip_rate = Vector2.ZERO
     windup_left = 0.0
     flight_time = 0.0
     detach_time = .19 if launch else .06
@@ -230,8 +266,8 @@ func _surface_move(dt: float) -> void:
         _slide(up*minf(anticipation,dt*3.2))
     _slide(motion)
     _survey()
-    if grounded_legs<2:
-        _take_off(false)
+    if footprint_count<3:
+        _lose_support()
         return
     var center := _belly()
     var height: float = legs.support_height
@@ -254,8 +290,8 @@ func _surface_move(dt: float) -> void:
     velocity = planar - up*adhesion_force*dt
     _slide(up*(minf(maxf(0.0,height),dt*4.2)-sink))
     _survey()
-    if grounded_legs<2:
-        _take_off(false)
+    if footprint_count<3:
+        _lose_support()
 
 func _align_flight(up: Vector3,dt: float) -> void:
     var angle := surface_normal.angle_to(up)
@@ -268,6 +304,10 @@ func _align_flight(up: Vector3,dt: float) -> void:
 
 func _land(normal: Vector3,impact: float,grab: bool) -> void:
     adhesion_active = true
+    tip_angle = Vector2.ZERO
+    tip_rate = Vector2.ZERO
+    edge_slide = Vector3.ZERO
+    legs.reset_contacts()
     air_speed = 0.0
     var tangent := velocity.slide(normal)
     planar = Vector3.ZERO if grab else tangent.slide(surface_normal).limit_length(sprint_speed)
@@ -298,7 +338,12 @@ func _air_move(dt: float,input: Vector3,speed: float) -> void:
     if not aim.is_zero_approx():
         var lateral := velocity.slide(Vector3.UP).move_toward(aim*maxf(speed,5.25),air_control*dt)
         velocity = lateral+Vector3.UP*velocity.y
-    velocity += Vector3.DOWN*GRAVITY*dt
+    if not edge_slide.is_zero_approx():
+        # Integrate the tip during the fall. Continue sliding clear of the
+        # lip when the remaining part of the hull is in contact with it.
+        tip_angle = (tip_angle+tip_rate*minf(flight_time,.24)*dt).limit_length(.56)
+        velocity += edge_slide*maxf(0.0,minf(4.0-velocity.dot(edge_slide),GRAVITY*.52*dt))
+    velocity -= gravity_up*GRAVITY*dt
     air_speed = velocity.y
     var impact := -velocity.y
     var wall := _wall_candidate(aim) if impact>0.0 and detach_time<=0.0 and impact<=max_grab_fall_speed else {}
@@ -317,7 +362,7 @@ func _air_move(dt: float,input: Vector3,speed: float) -> void:
                 var before := global_position
                 _slide(n*clampf((Vector3(wall.position)-global_position).dot(n),-.41,.41))
                 _survey()
-                if grounded_legs>=3:
+                if footprint_count>=3:
                     _land(n,impact,true)
                     return
                 global_position = before
@@ -331,7 +376,7 @@ func _air_move(dt: float,input: Vector3,speed: float) -> void:
         velocity = velocity.slide(hit.get_normal())
         _slide(hit.get_remainder().slide(hit.get_normal()))
     _survey()
-    if detach_time>0.0 or impact<0.0 or surface_normal.y<.74 or grounded_legs<2:
+    if detach_time>0.0 or impact<0.0 or surface_normal.y<.74 or footprint_count<3:
         return
     var ground := _belly()
     var landing: float = legs.support_height
@@ -340,24 +385,30 @@ func _air_move(dt: float,input: Vector3,speed: float) -> void:
     if landing>=-.035 and landing<.75:
         _slide(surface_normal*landing)
         _survey()
-        if grounded_legs>=2:
+        if footprint_count>=3:
             _land(legs.support_axis,impact,false)
+
+func stance_speed() -> float:
+    var ratio := stance_height_ratio
+    return lerpf(low_stance_speed,1.0,ratio*2.0) if ratio<.5 else lerpf(1.0,high_stance_speed,ratio*2.0-1.0)
 
 func drive(dt: float, direction: Vector3, fast: bool) -> void:
     clock += dt
     stance_height_ratio = lerpf(stance_height_ratio,stance_goal,1.0-exp(-8.0*dt))
     var ratio := stance_height_ratio
-    var factor := lerpf(low_stance_speed,1.0,ratio*2.0) if ratio<.5 else lerpf(1.0,high_stance_speed,ratio*2.0-1.0)
+    var factor := stance_speed()
     var fast_goal := 1.0 if fast and direction.length_squared()>.05 else 0.0
     speed_blend = move_toward(speed_blend,fast_goal,dt*3.4)
     var top_speed := lerpf(walk_speed,sprint_speed,speed_blend)*factor
+    if adhesion_active:
+        _slide(legs.support_motion())
     var prev := global_position
     var yaw_rate := 0.0
     var local_accel := Vector3.ZERO
     var was_attached := adhesion_active
     _survey()
-    if adhesion_active and grounded_legs<2:
-        _take_off(false)
+    if adhesion_active and footprint_count<3:
+        _lose_support()
     if jump_queued and adhesion_active:
         if surface_normal.y<.6:
             _take_off(true)
@@ -397,6 +448,10 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
     legs.update_contacts(dt,travel.limit_length(8.0),yaw_rate,ratio,not adhesion_active)
     suspension(dt,local_accel,yaw_rate)
     legs.solve(dt)
+    grounded_legs = legs.grounded_legs if adhesion_active else 0
+    if adhesion_active and (footprint_count<4 or surface_normal.dot(gravity_up)<.74) and grounded_legs<3:
+        _lose_support()
+        grounded_legs = 0
     if collapse.busy():
         collapse.blend_back(dt)
         if not collapse.busy():
@@ -426,8 +481,14 @@ func suspension(dt: float,acc: Vector3,yaw_rate: float) -> void:
     var rest := skeleton.get_bone_rest(legs.cog)
     var ride := lerpf(min_ride_height,max_ride_height,stance_height_ratio)
     var goal := Vector3(0,ride-rest.origin.y,0)
+    var load_target := Vector3.ZERO
     if adhesion_active:
         var terrain: Vector3 = legs.support()
+        var load_center: Vector3 = legs.load_center
+        load_target = load_center.slide(Vector3.UP).limit_length(1.0)*load_shift
+        load_target -= acc.slide(Vector3.UP).limit_length(12.0)*.002
+        goal.x += load_target.z*.62 + legs.gait_moment.x*.14
+        goal.z -= load_target.x*.62 + legs.gait_moment.y*.17
         goal.x += clampf(terrain.x,-.23,.23) - clampf(acc.z*.006,-.08,.08)
         goal.z += clampf(terrain.z,-.24,.24) + clampf(-acc.x*.006+yaw_rate*.028,-.13,.13)
         goal.y += clampf(terrain.y,-.16,.22) + sin(clock*2.35)*.008
@@ -436,7 +497,10 @@ func suspension(dt: float,acc: Vector3,yaw_rate: float) -> void:
         if planar.length()>.1:
             goal.y = maxf(goal.y,_clearance_height())
     else:
-        goal.x += clampf(air_speed*.012,-.09,.09)
+        goal.x += clampf(air_speed*.012,-.09,.09)+tip_angle.x
+        goal.z += tip_angle.y
+    weight_offset = weight_offset.lerp(load_target,1.0-exp(-10.0*dt))
+    rest.origin += weight_offset
     goal.y -= hydro_dip
     hydro_dip *= exp(-dt*7.0)
     # Substep the unit-mass spring. The default damping ratio is exactly 1.
@@ -451,7 +515,8 @@ func suspension(dt: float,acc: Vector3,yaw_rate: float) -> void:
     rest.basis = Basis.from_euler(Vector3(spring.x,0,spring.z))
     skeleton.set_bone_pose(legs.cog,rest)
     # This convex shell is fitted in COG space, above the underside.
-    hull.transform = rest
+    var lift := .035+crouch_collider_lift*(1.0-smoothstep(0.0,.5,stance_height_ratio))
+    hull.transform = rest.translated_local(Vector3.UP*lift)
     blade_velocity += (-blade_angle*338.0-blade_velocity*15.0-spring_rate.y)*dt
     blade_angle = clampf(blade_angle+blade_velocity*dt,-.14,.14)
     skeleton.set_bone_pose_rotation(blade_index,Quaternion(Vector3.RIGHT,blade_angle))
