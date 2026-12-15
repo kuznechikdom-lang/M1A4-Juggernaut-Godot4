@@ -2,9 +2,23 @@
 
 [ext_resource type="Script" path="res://scripts/JuggernautHUD.gd" id="1_hud"]
 
+[ext_resource type="Shader" path="res://shaders/optical_visor.gdshader" id="2_visor"]
+
+[sub_resource type="ShaderMaterial" id="Visor"]
+shader = ExtResource("2_visor")
+
 [node name="JuggernautHUD" type="CanvasLayer" unique_id=1039930175]
 layer = 10
 visible = false
+
+[node name="Visor" type="ColorRect" parent="."]
+material = SubResource("Visor")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="Instruments" type="Control" parent="."]
 anchors_preset = 15

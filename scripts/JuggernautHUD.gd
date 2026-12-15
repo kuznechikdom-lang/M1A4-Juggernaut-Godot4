@@ -12,12 +12,13 @@ const TRIM := Color(.32,.90,.90,.54)
 const LABELS := ["FL LEG","FR LEG","RL LEG","RR LEG"]
 const RANGE_M := 600.0
 
-@onready var walker := get_node("../..") as CharacterBody3D
-@onready var camera := walker.get_node("OpticalSensor") as Camera3D
-@onready var legs := walker.get_node("Legs") as Node3D
+@onready var walker := get_node_or_null("../..") as CharacterBody3D
 @onready var layer := get_parent() as CanvasLayer
-var structures: Array[StaticBody3D] = []
-var locked: StaticBody3D
+var camera: Camera3D
+var legs: Node3D
+var range_fx: Node
+var structures: Array[PhysicsBody3D] = []
+var locked: PhysicsBody3D
 var lock_range := 0.0
 var heading := 0.0
 var pitch := 0.0
@@ -34,6 +35,14 @@ var canvas := Vector2.ZERO
 var scale_ui := 1.0
 
 func _ready() -> void:
+    # The HUD scene can also be previewed on its own without a controller.
+    if not walker:
+        hide()
+        set_physics_process(false)
+        return
+    camera = walker.get_node("OpticalSensor")
+    legs = walker.get_node("Legs")
+    range_fx = walker.get_node("RangeEffects")
     # Retain the project's logical height on wider monitors.
     if get_window().content_scale_mode==Window.CONTENT_SCALE_MODE_CANVAS_ITEMS:
         get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
@@ -46,18 +55,20 @@ func _index_arena() -> void:
     var scene := get_tree().current_scene
     if not scene:
         return
-    for node: StaticBody3D in scene.find_children("*","StaticBody3D",true,false):
+    for node: PhysicsBody3D in scene.find_children("*","PhysicsBody3D",true,false):
+        if node.is_in_group("radar_ignore"):
+            continue
         var id := String(node.name)
         if node.get_parent().name=="Foundation" or "_Support" in id:
             continue
-        if not walker.is_ancestor_of(node) and (node.collision_layer & 1):
+        if node!=walker and not walker.is_ancestor_of(node) and (node.collision_layer & 9):
             structures.append(node)
 
 # Pick a visible arena marker in a narrow cone. The line check is only
 # performed for plausible candidates, at ten samples per second.
 func _scan() -> void:
     locked = null
-    var best := cos(deg_to_rad(7.5))
+    var best := cos(deg_to_rad(7.5)/float(walker.current_zoom))
     var eye := camera.global_position
     var front := -camera.global_basis.z
     for marker in structures:
@@ -70,7 +81,8 @@ func _scan() -> void:
         var alignment := offset.dot(front)/distance
         if alignment<=best:
             continue
-        var hit: Dictionary = walker.probe(eye,marker.global_position)
+        var query := PhysicsRayQueryParameters3D.create(eye,marker.global_position,9)
+        var hit := camera.get_world_3d().direct_space_state.intersect_ray(query)
         if not hit.is_empty() and hit.collider!=marker:
             continue
         locked = marker
@@ -90,7 +102,7 @@ func _physics_process(dt: float) -> void:
         heading = wrapf(rad_to_deg(atan2(ground_track.x,-ground_track.z)),0.0,360.0)
     pitch = rad_to_deg(asin(clampf(nose.dot(up),-1.0,1.0)))
     bank = atan2(axis.dot(up),camera.global_basis.y.dot(up))
-    speed = lerpf(speed,float(walker.measured_speed)*3.6,1.0-exp(-10*dt))
+    speed = walker.velocity.length()*3.6
     scan_time -= dt
     if scan_time<=0.0:
         _scan()
@@ -210,10 +222,10 @@ func _port() -> void:
     var radar := Vector2(175,canvas.y-335)
     var speed_top := radar+Vector2(-63,-315)
     _plate(speed_top,171,161)
-    _text(speed_top+Vector2(16,28),"SPEED",16,FAINT,false,true)
+    _text(speed_top+Vector2(16,28),"DRIFT" if walker.is_drifting else "SPEED",16,AMBER if walker.is_drifting else FAINT,false,true)
     _text(speed_top+Vector2(15,86),"%02d"%roundi(speed),54,WHITE,false,true)
     _text(speed_top+Vector2(18,112),"km/h",18,CYAN)
-    var v := clampf(speed/27,0.0,1.0)
+    var v := clampf(speed/(float(walker.sprint_speed)*3.6),0.0,1.0)
     for i in 16:
         var tint := AMBER if i>12 else CYAN
         draw_rect(Rect2(speed_top+Vector2(115,142-i*8.5),Vector2(37,6)),tint if i<roundi(v*16) else Color(FAINT,.24))
@@ -224,7 +236,8 @@ func _port() -> void:
         var row := lower+Vector2(0,i*40)
         _plate(row,285,34)
         _text(row+Vector2(14,23),"WIRE ANCHOR  "+("L" if i==0 else "R"),15,WHITE)
-        _text(row+Vector2(210,23),"READY",15,CYAN,false,true)
+        var state := "DEPLOYED" if walker.anchor_locked else ("SEATING" if walker.lock_requested else "READY")
+        _text(row+Vector2(182,23),state,15,AMBER if walker.anchor_locked else CYAN,false,true)
     lower.y += 80
     _plate(lower,285,48)
     _text(lower+Vector2(14,22),"THRUSTER FUEL",15,WHITE)
@@ -285,19 +298,24 @@ func _starboard() -> void:
     _plate(center-Vector2(146,111),293,222)
     _matrix(center)
     var base := Vector2(x,canvas.y-321)
-    # Display-only equipment manifest from the vehicle reference.
+    var charging: bool = range_fx.reload_left>0.0
+    var available: bool = not charging and range_fx.cooldown_left<=0.0
+    var amount: float = 1.0-range_fx.reload_left/range_fx.reload_time if charging else 1.0-range_fx.cooldown_left/range_fx.cooldown
     _plate(base,293,110)
     _text(base+Vector2(14,27),"57mm L/75 SMOOTHBORE GUN",16,WHITE,false,true)
     _text(base+Vector2(15,52),"SHELL   /   APFSDS",15,FAINT)
     _text(base+Vector2(15,84),"AMMO",15,WHITE)
-    _text(base+Vector2(84,86),"14",28,CYAN,false,true)
+    _text(base+Vector2(84,86),"%02d"%range_fx.ammo,28,AMBER if charging else CYAN,false,true)
     _text(base+Vector2(127,85),"/ 20",18,WHITE)
     var dial := base+Vector2(249,70)
     draw_arc(dial,26,-PI*.5,PI*1.5,50,TRIM,2,true)
-    draw_arc(dial,22,-PI*.5,PI*.90,42,CYAN,4,true)
-    _line(dial+Vector2(-8,0),dial+Vector2(-2,6),CYAN,3)
-    _line(dial+Vector2(-2,6),dial+Vector2(10,-7),CYAN,3)
-    _text(base+Vector2(171,96),"READY",13,CYAN,false,true)
+    draw_arc(dial,22,-PI*.5,-PI*.5+TAU*maxf(.001,amount),42,CYAN if available else AMBER,4,true)
+    if available:
+        _line(dial+Vector2(-8,0),dial+Vector2(-2,6),CYAN,3)
+        _line(dial+Vector2(-2,6),dial+Vector2(10,-7),CYAN,3)
+    else:
+        _bar(base+Vector2(15,96),141,6,amount,AMBER,16)
+    _text(base+Vector2(165,96),"READY" if available else ("RELOAD" if charging else "CYCLE"),13,CYAN if available else AMBER,false,true)
     base.y += 120
     for i in 2:
         var pos := base+Vector2(0,44*i)
@@ -380,13 +398,25 @@ func _sight() -> void:
             draw_arc(Vector2.ZERO,348.0,begin,end,30,TRIM,2,true)
         _lit(Vector2(x-side*9,0),Vector2(x-side*33,0),2.3)
     draw_set_transform(Vector2.ZERO,0,Vector2.ONE*scale_ui)
+    var zoom: float = walker.current_zoom
+    var gap: float = 22.0*range_fx.pulse
+    var title := center+Vector2(-86,194)
+    _plate(title,172,35)
+    _text(title+Vector2(86,24),"OPTICS  /  %.1fx"%zoom,16,CYAN,true,true)
+    if zoom>1.03:
+        var radius := 99.0-29.0*log(zoom)/log(30.0)
+        for sx: float in [-1,1]:
+            for sy: float in [-1,1]:
+                var corner := center+Vector2(sx,sy)*radius
+                _lit(corner,corner-Vector2(15*sx,0))
+                _lit(corner,corner-Vector2(0,15*sy))
     for i in 4:
         var axis := Vector2.RIGHT.rotated(i*PI*.5)
         var cross := axis.orthogonal()
         var a := i*PI*.5
-        draw_arc(center,54,a+.16,a+PI*.5-.16,32,Color(INK,.82),4.5,true)
-        draw_arc(center,54,a+.16,a+PI*.5-.16,32,WHITE,1.8,true)
-        _lit(center+axis*16,center+axis*39)
+        draw_arc(center,54+gap,a+.16,a+PI*.5-.16,32,Color(INK,.82),4.5,true)
+        draw_arc(center,54+gap,a+.16,a+PI*.5-.16,32,WHITE,1.8,true)
+        _lit(center+axis*(16+gap),center+axis*(39+gap))
         _lit(center+axis*60,center+axis*149,1.5)
         for j in 7:
             var p := center+axis*(76+j*12)

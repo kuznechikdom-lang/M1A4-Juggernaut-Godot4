@@ -267,13 +267,15 @@ func _side_limit(l: Leg) -> float:
     var gap := room.x if l.a.x<0 else room.y
     return 4.0 if gap>=2.41 else maxf(.77,gap-wall_margin)
 
-func _home(l: Leg) -> Vector3:
+func _home(l: Leg,extension: float = stride_blend) -> Vector3:
     var neutral := l.home
-    neutral.x = signf(l.a.x)*minf(_side_limit(l),absf(l.home.x)*lateral_stance_scale)
+    var outer := maxf(0.0,signf(l.a.x)*float(body.drift_load))
+    var brace := (.08+outer*.23) if body.is_drifting else 0.0
+    neutral.x = signf(l.a.x)*minf(_side_limit(l),absf(l.home.x)*lateral_stance_scale+brace)
     var fore := l.d.z<0.0
     var tuck := 1.0-smoothstep(.55,1.0,lateral_stance_scale)
     var deep := 1.0-smoothstep(1.23,1.52,minf(room.x,room.y))
-    neutral.z += signf(l.d.z)*(lerpf(stride_blend*(.60 if fore else .41),.92,tuck)+deep*.18)
+    neutral.z += signf(l.d.z)*(lerpf(extension*(.60 if fore else .41),.92,tuck)+deep*.18)
     return neutral
 
 func check_clearance(speed: Vector3,yaw_rate: float,dt: float) -> float:
@@ -526,6 +528,17 @@ func sample_ground(l: Leg, point: Vector3, frame: Transform3D) -> Transform3D:
         return l.contact
     return _hanging(l)
 
+# Aim a running landing half a support phase ahead of the hips. Reach for
+# the same stance on descent, then validate each pad on the actual tread.
+func _landing_home(l: Leg,speed: Vector3) -> Vector3:
+    var blend := smoothstep(1.0,5.0,speed.length())
+    var goal := _home(l,blend)
+    var width := smoothstep(.55,1.0,lateral_stance_scale)
+    goal.x *= 1.0-.12*blend*width
+    goal += (body.global_basis.transposed()*speed*.034).limit_length(lerpf(.23,.58,width))
+    goal.y = PAD
+    return goal
+
 func _hanging(l: Leg) -> Transform3D:
     # Even during a 180 degree flip, each foot stays in its own quadrant.
     var anchor := l.a + Vector3(1.19*signf(l.a.x),float(body.spring.y)-.23,.83*signf(l.d.z))
@@ -541,7 +554,7 @@ func _unload(l: Leg,dt: float) -> void:
     l.lift = 0.0
     var goal := _hanging(l)
     var reach: float = body.landing_reach
-    var home := _home(l)+Vector3.UP*PAD
+    var home := _landing_home(l,body.velocity.slide(up))
     var flight_goal := body.to_local(goal.origin).lerp(home,reach)
     l.flight_local = l.flight_local.lerp(flight_goal,1.0-exp(-tuck_rate*(1.0+reach)*dt))
     l.request = Transform3D(goal.basis,body.to_global(l.flight_local))
@@ -562,9 +575,13 @@ func reset_contacts(landing: bool = false) -> void:
     crawl = true
     gait_moment = Vector2.ZERO
     cadence = 0.0
-    stride_blend = 0.0
-    previous_frame = body.global_transform
-    grounded_legs = survey(body.global_transform)
+    stride_blend = smoothstep(1.0,5.0,body.planar.length()) if landing else 0.0
+    if not landing:
+        previous_frame = body.global_transform
+    var candidates := survey(body.global_transform)
+    # A probe is only a possible landing. Wait for solve() to confirm the
+    # actual load-bearing pads before lifting either diagonal pair.
+    grounded_legs = 0 if landing else candidates
     for l in limbs:
         l.platform = null
         l.step_progress = 0.0
@@ -698,8 +715,9 @@ func _begin(l: Leg,velocity: Vector3,yaw_rate: float,duration: float,dt: float) 
     _start_step(l,height,travel,dt)
 
 func _schedule(velocity: Vector3,yaw_rate: float,dt: float,effort: float,blocked: bool) -> void:
-    crawl = exposed or (not turning and cadence<crawl_threshold)
-    var duration := clampf(1.05/maxf(1.0,effort),.135,.265)
+    var walk_limit: float = body.sprint_speed*body.stance_speed()*crawl_threshold
+    crawl = exposed or (not turning and cadence<crawl_threshold and effort<walk_limit)
+    var duration := clampf(1.05/maxf(1.0,effort),.064,.265)
     if crawl:
         duration = clampf(.32/maxf(1.0,effort),.065,.205)
     if blocked:
@@ -723,7 +741,12 @@ func _schedule(velocity: Vector3,yaw_rate: float,dt: float,effort: float,blocked
             # for translation that cannot happen until a foot is raised.
             distance = maxf(distance,step_distance)
         if turning:
-            distance = step_distance if absf(l.turn_error)>=deg_to_rad(turn_trigger) else 0.0
+            # The first pivot starts in a wide stance. Transfer the pair
+            # approaching its socket limit before the usual turn threshold.
+            var next := Basis(Vector3.UP,-yaw_rate*dt*2.0)*body.to_local(l.ground.origin)-l.a
+            var az := atan2(next.x*signf(l.a.x),next.z*signf(l.d.z))
+            var due := absf(l.turn_error)>=deg_to_rad(turn_trigger)
+            distance = step_distance if due or az<YAW_MIN+.02 or az>YAW_MAX-.02 else 0.0
         scores[scores.size()-1] = distance
     var threshold := lerpf(.095,.54*step_distance,stride_blend)
     var picks: Array = []
@@ -741,7 +764,13 @@ func _schedule(velocity: Vector3,yaw_rate: float,dt: float,effort: float,blocked
                 picks = pair
                 next_pair = group
                 break
-    if picks.is_empty() or grounded_legs-picks.size()<(3 if exposed else 2):
+    # Only a loaded pad costs support. Count actual liftoffs so an
+    # unloaded pad can join a transfer without deadlocking its partner.
+    var reserve := grounded_legs
+    for i in picks:
+        if limbs[i].grounded:
+            reserve -= 1
+    if picks.is_empty() or reserve<(3 if exposed else 2):
         return
     active_pair = next_pair
     for i in picks:
@@ -776,14 +805,42 @@ func update_contacts(dt: float,planar: Vector3,yaw_rate: float,ratio: float,airb
     space = get_world_3d().direct_space_state
     up = body.global_basis.y.normalized()
     stance = ratio
-    var effort := maxf(commanded.length(),absf(yaw_rate)*2.1)
+    # A released stick can leave a full stride of momentum to dissipate.
+    var effort := maxf(maxf(commanded.length(),planar.length()),absf(yaw_rate)*2.1)
     var response := 1.0-exp(-dt/maxf(.025,step_smoothness))
     var speed_scale: float = float(body.sprint_speed)*body.stance_speed()
     cadence = lerpf(cadence,clampf(effort/speed_scale,0.0,1.0),response)
     stride_blend = lerpf(stride_blend,clampf(effort/2.5,0.0,1.0),response)
     exposed = not airborne and (up.dot(body.gravity_up)<.94 or _at_rim())
-    turning = commanded.length()<.1 and absf(yaw_rate)>.06
+    turning = commanded.length()<.1 and planar.length()<.5 and absf(yaw_rate)>.06
     var moving := false
+    if body.anchor_locked:
+        for l in limbs:
+            if is_instance_valid(l.platform):
+                l.ground = l.platform.global_transform*l.platform_local
+            l.request = l.ground
+        return
+    if body.is_drifting and not airborne:
+        # Skating contacts track the surveyed tread. No swing phase is
+        # accumulated while sliding, so a normal gait resumes on release.
+        active_pair = -1
+        gait_moment = Vector2.ZERO
+        for l in limbs:
+            if not l.supported:
+                _unload(l,dt)
+                continue
+            l.swinging = false
+            l.tucked = false
+            l.turn_error = 0.0
+            l.lift = 0.0
+            l.ground = l.contact
+            l.request = l.contact
+            # Carry the previous skid point through this tick's rigid turn.
+            # The outside feet travel farther than the center of the pod.
+            var carried := body.global_transform*previous_frame.affine_inverse()*l.foot.global_position
+            l.request.origin = carried.move_toward(l.contact.origin,dt*9.5)
+            l.platform = null
+        return
     for l in limbs:
         if airborne or not l.supported:
             _unload(l,dt)
@@ -793,8 +850,14 @@ func update_contacts(dt: float,planar: Vector3,yaw_rate: float,ratio: float,airb
             l.platform = null
             l.tucked = false
             l.ground = l.contact
-            l.request = l.contact
-            var recovery := l.foot.global_position.move_toward(l.contact.origin,dt*11.0)
+            if body.planar.length_squared()>1.0 and (body.touchdown>0.0 or not exposed):
+                var spot := body.to_global(_landing_home(l,body.planar))
+                l.ground = sample_ground(l,spot,body.global_transform)
+            l.request = l.ground
+            # Recover relative to the moving hip. A world-space chase would
+            # never reach a touchdown point moving at sprint speed.
+            var carried := body.global_transform*previous_frame.affine_inverse()*l.foot.global_position
+            var recovery := carried.move_toward(l.ground.origin,dt*11.0)
             # The knee can clear a lip that cuts the straight hip-to-toe
             # chord. Sweep the pad's motion and let solve() check each link.
             l.request.origin = _guard(l.foot.global_position,recovery)
@@ -807,9 +870,11 @@ func update_contacts(dt: float,planar: Vector3,yaw_rate: float,ratio: float,airb
     if airborne:
         active_pair = -1
         return
-    # Input drives the clock even if motion is blocked. Actual translation
-    # is only used to predict a reachable landing, never to advance phase.
-    var prediction := planar.lerp(commanded,.24) if not commanded.is_zero_approx() else planar
+    # Lead the measured motion a little when starting or changing direction.
+    # Bound the predicted change by the available acceleration. A reversal
+    # cannot instantly reverse the velocity of the hips above a planted pair.
+    var response_limit: float = float(body.acceleration)*.065
+    var prediction := planar.move_toward(commanded,response_limit)
     # Let the planted suspension settle. Re-planning an idle stride on a
     # split level can alternate between two equally reachable treads.
     var idle := effort<.001 and planar.length_squared()<.001 and stride_blend<.01
@@ -946,7 +1011,9 @@ func _correction(l: Leg,poses: Array[Transform3D]) -> Vector3:
 # A forecast can guide a landing but never contributes weight. Check the
 # solved pad against the current physics surface, including moving platforms.
 func _loaded(l: Leg) -> bool:
-    if l.swinging or l.tucked or not l.supported or l.request.origin.distance_to(l.ground.origin)>.025:
+    if l.swinging or l.tucked or not l.supported:
+        return false
+    if not body.is_drifting and l.request.origin.distance_to(l.ground.origin)>.025:
         return false
     var toe := l.foot.global_position
     var n := l.ground.basis.y
@@ -954,7 +1021,7 @@ func _loaded(l: Leg) -> bool:
     var hit := line_hit(sole+n*.055,sole-n*.055)
     if hit.is_empty() or hit.normal.dot(up)<MIN_DOT or sole.distance_to(hit.position)>.028:
         return false
-    if toe.distance_to(l.ground.origin)>.04:
+    if not body.anchor_locked and toe.distance_to(l.ground.origin)>.04:
         l.ground.origin = hit.position+n*PAD
         l.request = l.ground
         l.platform = null
@@ -1043,8 +1110,14 @@ func solve(dt: float) -> void:
             if l.supported and not l.tucked and not l.swinging and l.request.origin.distance_to(l.ground.origin)<.025:
                 poses = _recover_pad(l,torso,inv,poses)
         l.foot.global_transform = (skeleton.global_transform*poses[2]).orthonormalized()
+        var planted := l.grounded
         l.grounded = _loaded(l)
         if l.grounded:
+            var sole := l.foot.global_position-l.ground.basis.y*PAD
+            if body.is_drifting and body.planar.length()>.55:
+                body.get_node("TraversalFX").skid(l.hip,sole,l.ground.basis.y,body.planar)
+            elif not planted and not body.anchor_locked:
+                body.get_node("TraversalFX").footfall(sole,l.ground.basis.y,l.platform)
             grounded_legs += 1
             var point := body.to_local(l.foot.global_position)
             points.append(point)

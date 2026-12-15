@@ -7,6 +7,9 @@
 
 [ext_resource type="PackedScene" path="res://JuggernautHUD.tscn" id="5_hud"]
 
+[ext_resource type="Script" path="res://scripts/TraversalFX.gd" id="6_fx"]
+[ext_resource type="Script" path="res://scripts/RangeEffects.gd" id="7_range"]
+
 [sub_resource type="SphereShape3D" id="PadProbe"]
 radius = 0.125
 
@@ -126,7 +129,7 @@ script = ExtResource("1")
 [node name="OpticalSensor" type="Camera3D" parent="."]
 top_level = true
 position = Vector3(0, 0.812, -1.306)
-fov = 68.0
+fov = 75.0
 near = 0.045
 far = 650.0
 cull_mask = 1048573
@@ -200,6 +203,23 @@ position = Vector3(1.404, 3.8, 2.46)
 target_position = Vector3(0, -3.4, 0)
 collision_mask = 9
 enabled = true
+
+[node name="TraversalFX" type="Node3D" parent="."]
+script = ExtResource("6_fx")
+
+[node name="Thruster_L" type="GPUParticles3D" parent="TraversalFX"]
+position = Vector3(-0.345, 1.072, 1.215)
+emitting = false
+
+[node name="Thruster_R" type="GPUParticles3D" parent="TraversalFX"]
+position = Vector3(0.345, 1.072, 1.215)
+emitting = false
+
+[node name="RangeEffects" type="Node3D" parent="."]
+script = ExtResource("7_range")
+
+[node name="MuzzlePoint" type="Marker3D" parent="RangeEffects"]
+position = Vector3(0, 1.68, -2.7)
 
 [node name="Collapse" type="Node" parent="."]
 script = ExtResource("4")

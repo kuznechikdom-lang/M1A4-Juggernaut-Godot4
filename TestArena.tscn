@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://arena/Course.tscn" id="2_ground"]
 [ext_resource type="PackedScene" path="res://JuggernautMech.tscn" id="3_unit"]
 
+[ext_resource type="Script" path="res://scripts/ShowcaseWing.gd" id="4_east"]
+
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
 sky_top_color = Color(0.34, 0.61, 0.94, 1)
 sky_horizon_color = Color(0.83, 0.915, 0.985, 1)
@@ -28,11 +30,14 @@ background_energy_multiplier = 0.92
 tonemap_white = 4.0
 ssao_enabled = true
 ssao_radius = 1.35
-ssao_intensity = 2.4
+ssao_intensity = 1.95
 ssao_detail = 0.8
 glow_enabled = true
-glow_intensity = 0.35
-glow_bloom = 0.0
+glow_intensity = 0.52
+glow_bloom = 0.055
+glow_hdr_threshold = 1.12
+adjustment_enabled = true
+adjustment_contrast = 1.045
 fog_enabled = true
 fog_light_color = Color(0.77, 0.87, 0.97, 1)
 fog_density = 0.0014
@@ -445,7 +450,7 @@ position = Vector3(0, 0, 9)
 current = true
 fov = 52.0
 near = 0.08
-far = 240.0
+far = 450.0
 
 [node name="WallAndCeiling" type="Node3D" parent="."]
 position = Vector3(35, 0, 0)
@@ -4869,3 +4874,6 @@ position = Vector3(0, 0.006, 8.25)
 mesh = SubResource("LaneDash")
 material_override = SubResource("LaneIvory")
 cast_shadow = 0
+
+[node name="CombatDriftShowcase" type="Node3D" parent="."]
+script = ExtResource("4_east")
