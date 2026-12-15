@@ -9,24 +9,26 @@ extends Node3D
 @export_range(0.025,0.3,0.005,"suffix:s") var step_smoothness := 0.095
 @export_range(0.1,0.17,0.001,"suffix:m") var leg_clearance_radius := 0.146
 
-@export_group("Hip sweep (degrees from lateral)")
-@export var walk_front := Vector2(24, 54)
-@export var walk_rear := Vector2(23, 46)
-@export var accel_front := Vector2(11, 61)
-@export var accel_rear := Vector2(4, 52)
-@export_range(.55, .95, .01) var sprint_threshold := .76
-
-@export_group("Joint stops (degrees)")
-@export var coxa_yaw := Vector2(0, 76)
-@export var coxa_pitch := Vector2(-24, 34)
-@export var femur_pitch := Vector2(-32, 85)
-@export var knee_angle := Vector2(32, 156)
+@export_group("Foot placement")
+@export_range(0.1, 0.9, .01) var crawl_threshold := .55
+@export_range(15.0, 25.0, .5, "suffix:°") var turn_trigger := 20.0
+@export_range(.48, .7, .01) var min_stance_scale := .55
+@export_range(.15, .35, .005, "suffix:m") var wall_margin := .245
 @export_range(4, 30, .5) var tuck_rate := 13.0
 
 const IDS := ["FL", "FR", "BL", "BR"]
-const PAIRS := [[0, 3], [1, 2]]
-const SIDE_PAIRS := [[0, 2], [1, 3]]
-const CRAWL := [0, 3, 1, 2]
+const PAIRS := [[1, 2], [0, 3]]
+const CRAWL := [1, 2, 0, 3]
+const MIN_REACH := .35
+const STEP_REACH := .90
+const MAX_REACH := .92
+const EMERGENCY_REACH := .88
+const YAW_MIN := PI/12.0
+const YAW_MAX := 5.0*PI/12.0
+const PITCH_MIN := PI/12.0
+const PITCH_MAX := 48.0*PI/180.0
+const KNEE_MIN := PI/6.0
+const KNEE_MAX := 130.0*PI/180.0
 const PAD := 0.17
 const MIN_DOT := 0.7431448 # cos(42 degrees)
 
@@ -55,6 +57,10 @@ class Leg:
     var lift := 0.0
     var request: Transform3D
     var swinging := false
+    var step_progress := 0.0
+    var duration := .2
+    var turn_error := 0.0
+    var span := 0.0
     var pivot_start: Vector3
     var pivot_end: Vector3
     var platform: Node3D
@@ -78,12 +84,15 @@ var cog: int
 var active_pair := -1
 var next_pair := 0
 var phase := 0.0
-var step_duration := 0.22
 var cadence := 0.0
 var up := Vector3.UP
 var crawl_index := 0
-var gallop := 0.0
-var side_gait := false
+var lateral_stance_scale := 1.0
+var room := Vector2(5,5)
+var crawl := true
+var emergency_steps := 0
+var commanded := Vector3.ZERO
+var turning := false
 var exposed := false
 var footprint_count := 0
 var load_center := Vector3.ZERO
@@ -132,8 +141,10 @@ func _ready() -> void:
         l.d = rest(l.toe)
         l.axis = (rest(l.end_pin) - rest(l.top_pin)).normalized()
         var fore := l.d.z < 0
-        var mid := (walk_front if fore else walk_rear).dot(Vector2(.5,.5))
-        l.home = _radial(l,mid,1.94 if fore else 1.80)
+        l.span = l.b.distance_to(l.c)+l.c.distance_to(l.d)
+        # Park with a folded knee and enough lateral separation to support
+        # the pod. Open the longitudinal stance as the first step begins.
+        l.home = Vector3(signf(l.a.x)*(1.96 if fore else 1.83),0,l.a.z+signf(l.d.z)*.62)
         limbs.append(l)
     reset_contacts()
 
@@ -227,6 +238,44 @@ func _passable(p: Vector3,n: Vector3) -> bool:
     var top := line_hit(inside + up*(limit+.015-height),inside-up*.06)
     return not top.is_empty() and top.normal.dot(up)>=MIN_DOT
 
+# Probe ahead of both rows of feet so the incoming pair can tuck before
+# reaching a doorway. Only steep faces above step height compress the stance.
+func measure_width(dt: float, intent: Vector3) -> void:
+    up = body.global_basis.y
+    space = get_world_3d().direct_space_state
+    var ahead := intent.slide(up).limit_length(7.5)*.48
+    var next := Vector2(5,5)
+    for z: float in [-2.4,-1.25,0.0,1.25,2.4]:
+        var station := body.global_position+body.global_basis.z*z
+        for lead: Vector3 in [Vector3.ZERO,ahead]:
+            var origin := station+lead+up*(float(body.max_step_up)+.09)
+            for i in 2:
+                var side := body.global_basis.x*(2.0*i-1.0)
+                var hit := line_hit(origin,origin+side*2.6)
+                if hit.is_empty() or hit.normal.dot(side)>-.48 or absf(hit.normal.dot(up))>.55:
+                    continue
+                var gap := (Vector3(hit.position)-station).dot(side)
+                next[i] = minf(next[i],maxf(.65,gap))
+            if ahead.is_zero_approx():
+                break
+    for i in 2:
+        room[i] = move_toward(minf(room[i],2.42),minf(next[i],2.42),dt*(6.4 if next[i]<room[i] else 3.0))
+    var scale_goal := clampf((minf(room.x,room.y)-wall_margin)/1.96,min_stance_scale,1.0)
+    lateral_stance_scale = lerpf(lateral_stance_scale,scale_goal,1.0-exp(-dt*(15.0 if scale_goal<lateral_stance_scale else 5.0)))
+
+func _side_limit(l: Leg) -> float:
+    var gap := room.x if l.a.x<0 else room.y
+    return 4.0 if gap>=2.41 else maxf(.77,gap-wall_margin)
+
+func _home(l: Leg) -> Vector3:
+    var neutral := l.home
+    neutral.x = signf(l.a.x)*minf(_side_limit(l),absf(l.home.x)*lateral_stance_scale)
+    var fore := l.d.z<0.0
+    var tuck := 1.0-smoothstep(.55,1.0,lateral_stance_scale)
+    var deep := 1.0-smoothstep(1.23,1.52,minf(room.x,room.y))
+    neutral.z += signf(l.d.z)*(lerpf(stride_blend*(.60 if fore else .41),.92,tuck)+deep*.18)
+    return neutral
+
 func check_clearance(speed: Vector3,yaw_rate: float,dt: float) -> float:
     space = get_world_3d().direct_space_state
     up = body.global_basis.y
@@ -238,9 +287,9 @@ func check_clearance(speed: Vector3,yaw_rate: float,dt: float) -> float:
     var allow_turn := true
     for l in limbs:
         var a := hip_world(l)
-        var radial := body.global_basis*l.home
+        var radial := body.global_basis*_home(l)
         var twist := turn*radial-radial
-        var outer := body.global_position + radial + twist + speed*dt + radial.normalized()*.08
+        var outer := body.global_position + radial + twist + speed*dt
         for height: float in [.51,l.c.y,1.94]:
             var result := sweep(a,outer + up*height)
             if result.is_empty() or absf(result.normal.dot(up))>=MIN_DOT:
@@ -320,7 +369,7 @@ var support_axis := Vector3.UP
 var stance := 0.5
 
 func _reach(l: Leg) -> float:
-    return minf(max_leg_reach,(l.b-l.a).length()+(l.c-l.b).length()+(l.d-l.c).length()-.024)
+    return minf(max_leg_reach,l.span*MAX_REACH)
 
 func survey(frame: Transform3D, commit: bool = true) -> int:
     var normal := frame.basis.y
@@ -331,28 +380,37 @@ func survey(frame: Transform3D, commit: bool = true) -> int:
         if commit:
             l.supported = false
         var hip := frame*(l.a+Vector3.UP*float(body.spring.y))
-        var anchor := frame*l.home
+        var neutral := frame*_home(l)
+        var probe_height := (hip-frame.origin).dot(normal)+float(body.max_step_up)
+        var n := Vector3.ZERO
+        var p := Vector3.ZERO
+        var h := 0.0
+        var ankle := Vector3.ZERO
         l.ray.global_basis = frame.basis
-        l.ray.global_position = anchor + normal*1.48
-        l.ray.target_position = Vector3(0,-3.35,0)
-        l.ray.force_raycast_update()
-        if not l.ray.is_colliding() or l.ray.get_collision_normal().dot(normal)<MIN_DOT:
-            # At the edge of a narrow tread a tilted ray can hit the riser.
-            # Fan across the pad, accepting only a load-bearing normal.
-            for dz: float in [-.11,.11]:
-                l.ray.target_position = Vector3(0,-3.35,dz)
+        # A reachable ramp can pass below the outside edge of the survey.
+        # Shorten along the hip ray only for an existing tread, never a void.
+        for f: float in [1.0,.91,.76,.62]:
+            var anchor := neutral.lerp(hip,1.0-f)
+            l.ray.global_position = anchor+normal*(probe_height-(anchor-frame.origin).dot(normal))
+            for dz: float in [0.0,-.12,.12]:
+                l.ray.target_position = Vector3(0,-probe_height-1.37,dz)
                 l.ray.force_raycast_update()
                 if l.ray.is_colliding() and l.ray.get_collision_normal().dot(normal)>=MIN_DOT:
                     break
-        if not l.ray.is_colliding():
-            continue
-        var n := l.ray.get_collision_normal().normalized()
-        var p := l.ray.get_collision_point()
-        var h := (p-frame.origin).dot(normal)
-        if n.dot(normal)<MIN_DOT or h>1.18 or h < -1.35:
-            continue
-        var ankle := p+n*PAD
-        if ankle.distance_to(hip)>_reach(l):
+            if not l.ray.is_colliding():
+                break
+            var candidate := l.ray.get_collision_normal().normalized()
+            p = l.ray.get_collision_point()
+            h = (p-frame.origin).dot(normal)
+            if h < -1.35:
+                break
+            if candidate.dot(normal)<MIN_DOT or h>float(body.max_step_up)+.001:
+                continue
+            ankle = p+candidate*PAD
+            if ankle.distance_to(hip)<=_reach(l):
+                n = candidate
+                break
+        if n.is_zero_approx():
             continue
         count += 1
         total += h
@@ -369,14 +427,15 @@ func survey(frame: Transform3D, commit: bool = true) -> int:
 # A shape cast checks the whole pad. The centre ray rejects glancing
 # touches on the side of a ledge and locates the actual contact plane.
 func _pad_hit(l: Leg,point: Vector3) -> Dictionary:
-    var start := point+up*1.72
+    var height := (hip_world(l)-body.global_position).dot(up)+float(body.max_step_up)
+    var start := point+up*(height-(point-body.global_position).dot(up))
     landing_sweep.global_transform = Transform3D(body.global_basis,start)
-    landing_sweep.target_position = Vector3(0,-3.58,0)
+    landing_sweep.target_position = Vector3(0,-height-1.50,0)
     landing_sweep.force_shapecast_update()
     if not landing_sweep.is_colliding():
         return {}
     l.ray.global_transform = Transform3D(body.global_basis,start)
-    l.ray.target_position = Vector3(0,-3.45,0)
+    l.ray.target_position = Vector3(0,-height-1.37,0)
     l.ray.force_raycast_update()
     if not l.ray.is_colliding():
         return {}
@@ -415,8 +474,8 @@ func _sole_clear(p: Vector3,n: Vector3) -> bool:
     return true
 
 # Shorten a planned stride at the rim, but never invent a ground position.
-func sample_ground(l: Leg, point: Vector3, travel: Vector3) -> Transform3D:
-    var a := hip_world(l)+travel
+func sample_ground(l: Leg, point: Vector3, frame: Transform3D) -> Transform3D:
+    var a := frame*(l.a+Vector3.UP*float(body.spring.y))
     var base := body.global_position
     var start := a - up*(a-base).dot(up)
     var span := (point-start).slide(up)
@@ -426,14 +485,15 @@ func sample_ground(l: Leg, point: Vector3, travel: Vector3) -> Transform3D:
     var side := body.global_basis.x*signf(l.a.x)
     # Forecast from the neutral hip. Current suspension roll belongs to the
     # outgoing support pair and would bias the opposite pair's landing.
-    var pivot := body.to_global(l.a)+travel
+    var pivot := frame*l.a
     var forward := -body.global_basis.z
     # Prefer preserving the fore/aft lead over shortening a step toward
     # a strip. A rear landing behind the predicted hip runs out of reach.
     for offset: Vector3 in [Vector3.ZERO,side*.23,-side*.22,forward*.24,-forward*.23,
             side*.42,forward*.42,-forward*.41,-span*.15,-span*.32,-span*.52,-span*.68]:
         var probe := start+span+offset
-        if (probe-pivot).dot(body.global_basis.z)*signf(l.d.z)<.06:
+        var x := (probe-frame.origin).dot(frame.basis.x)*signf(l.a.x)
+        if x>_side_limit(l)+.002 or x<.66 or (probe-pivot).dot(frame.basis.z)*signf(l.d.z)<.12:
             continue
         var floor_hit := _pad_hit(l,probe)
         if floor_hit.is_empty() or floor_hit.normal.dot(up)<MIN_DOT:
@@ -441,7 +501,7 @@ func sample_ground(l: Leg, point: Vector3, travel: Vector3) -> Transform3D:
         var n: Vector3 = floor_hit.normal
         var p: Vector3 = floor_hit.position
         var elevation := (p-base).dot(up)
-        if elevation < -1.35 or elevation>1.16:
+        if elevation < -1.35 or elevation>float(body.max_step_up)+.001:
             continue
         var ankle := p+n*PAD
         if ankle.distance_to(a)>reach or ankle.distance_to(a)<.99:
@@ -449,7 +509,7 @@ func sample_ground(l: Leg, point: Vector3, travel: Vector3) -> Transform3D:
         if not _sole_clear(p,n):
             continue
         var inner := probe+inward*.25
-        var rim := line_hit(inner+up*1.66,inner-up*1.0)
+        var rim := line_hit(inner+up*((a-base).dot(up)+float(body.max_step_up)),inner-up*1.0)
         if not rim.is_empty() and (Vector3(rim.position)-p).dot(n)>.16:
             continue
         var block := sweep(a,ankle)
@@ -491,8 +551,11 @@ func reset_contacts() -> void:
     next_pair = 0
     crawl_index = 0
     phase = 0.0
-    gallop = 0.0
-    side_gait = false
+    lateral_stance_scale = 1.0
+    room = Vector2(5,5)
+    emergency_steps = 0
+    crawl = true
+    measure_width(1.0,Vector3.ZERO)
     gait_moment = Vector2.ZERO
     cadence = 0.0
     stride_blend = 0.0
@@ -500,6 +563,8 @@ func reset_contacts() -> void:
     grounded_legs = survey(body.global_transform)
     for l in limbs:
         l.platform = null
+        l.step_progress = 0.0
+        l.turn_error = 0.0
         l.flight_local = body.to_local(_hanging(l).origin)
         l.landing = l.contact if l.supported else _hanging(l)
         l.reachable = l.supported
@@ -566,7 +631,7 @@ func _start_step(l: Leg,height: float,travel: Vector3,dt: float) -> void:
     l.tucked = false
     l.grounded = false
     l.lift_axis = up
-    l.pivot_start = hip_world(l)-travel*(dt/step_duration)
+    l.pivot_start = hip_world(l)-travel*(dt/l.duration)
     l.pivot_end = l.pivot_start+travel
     l.arc = height + minf(.32,absf((l.destination.origin-l.source.origin).dot(up))*.42)
     l.arc = _arc_clearance(l,l.arc)
@@ -574,195 +639,259 @@ func _start_step(l: Leg,height: float,travel: Vector3,dt: float) -> void:
     l.peak_shift = _guard(l.pivot_start,peak)-peak
     l.swinging = true
 
-func _foothold(l: Leg,planar: Vector3,yaw_rate: float,duration: float,wide: float,dt: float) -> Vector3:
-    var fore := l.d.z<0.0
-    var limits := walk_front.lerp(accel_front,wide) if fore else walk_rear.lerp(accel_rear,wide)
-    var forward := -body.global_basis.z
-    var speed := planar.dot(forward)
-    var landing := limits.y if fore == (speed>=0.0) else limits.x
-    # Match distance travelled during stance to the chord between the
-    # two angular stops. The radius can vary while the planted pad stays put.
-    var chord := absf(speed)*duration*(3.0 if exposed else 1.0)
-    var spread := tan(deg_to_rad(limits.y))-tan(deg_to_rad(limits.x))
-    var low := 1.0-smoothstep(0.0,.48,stance)
-    var minimum := lerpf(1.01,1.53,low) if fore else lerpf(1.34,1.42,low)
-    var width := clampf(chord/maxf(.1,spread),minimum,1.57)
-    if exposed:
-        width = maxf(width,1.27)
-    var radius := minf(2.19,width/maxf(.25,cos(deg_to_rad(landing))))
-    var radial := _radial(l,landing,radius)
-    var drive := smoothstep(.15,2.1,absf(speed))
-    if exposed and fore:
-        radial.z = maxf(radial.z,l.a.z-1.6)
-    if fore:
-        radial.x = signf(l.a.x)*maxf(absf(radial.x),absf(l.a.x)+minimum)
-    var offset := l.home.lerp(radial,drive)
-    var time := duration*(2.5 if exposed else 1.5)
-    var turn := Basis(up,yaw_rate*time)
-    var lateral := planar-forward*speed*drive
-    return body.global_position+turn*(body.global_basis*offset)+planar*(duration-dt)+lateral*(time-duration)
+func _plant_target(l: Leg,velocity: Vector3,yaw_rate: float,duration: float,dt: float) -> void:
+    var support_time := duration*(3.0 if crawl else 1.0)
+    var horizon := duration-dt
+    var coasting := velocity.length()>.08
+    var resting := _home(l)
+    var aim := resting
+    var compressed := 1.0-smoothstep(.55,1.0,lateral_stance_scale)
+    var future := Basis(up,yaw_rate*horizon)*body.global_basis
+    var pivot := body.global_position+velocity*horizon
+    if coasting:
+        var lead := (body.global_basis.transposed()*velocity*support_time*.5).limit_length(lerpf(.58,.23,compressed))
+        aim.x *= 1.0-.12*stride_blend*(1.0-compressed)
+        aim += lead
+    if absf(yaw_rate)>.05 and not turning:
+        # Predict the landing frame plus half a stance, capped so each
+        # complete turn step transfers between the two angular extremes.
+        var anticipation := clampf(yaw_rate*support_time*.5,-.34,.34)
+        aim = Basis(Vector3.UP,anticipation)*aim
+    var side := signf(l.a.x)
+    if turning:
+        var sign_turn := signf(yaw_rate)*side*signf(l.d.z)
+        aim = _radial(l,45.0-14.0*sign_turn,1.82)
+    aim.x = side*clampf(aim.x*side,.72,_side_limit(l))
+    var signs := Vector3(side,1,signf(l.d.z))
+    var rest_hip := l.a+Vector3.UP*float(body.spring.y)
+    aim.y = PAD
+    aim = rest_hip+_workspace(l,(aim-rest_hip)*signs,STEP_REACH)*signs
+    aim.y = 0.0
+    var hip := pivot+future*rest_hip
+    l.landing = sample_ground(l,pivot+future*aim,Transform3D(future,pivot))
+    if not l.reachable:
+        return
+    # Landing probes may have selected an alternate tread. Bound it again
+    # in the predicted hip frame before handing the step to the swing state.
+    var raw := future.transposed()*(l.landing.origin-hip)
+    var bounded := _workspace(l,raw*signs,STEP_REACH)*signs
+    l.landing.origin = hip+future*bounded
 
-func _schedule(planar: Vector3,yaw_rate: float,dt: float,effort: float) -> void:
-    var wide := smoothstep(.51,.68,cadence)
-    var length := step_distance*lerpf(1.56,2.60,wide)
-    var duration := clampf(length/maxf(1.0,effort),.12,.385)
-    if effort>cadence*float(body.sprint_speed)*body.stance_speed()+.12:
-        duration = minf(duration,.15)
-    duration *= lerpf(1.0,.4,smoothstep(.35,2.3,absf(yaw_rate)))
-    var next_side := gallop>.5
-    if next_side!=side_gait:
-        # One leg has an extra stance interval when changing pair order.
-        # Keep this overlap brief to avoid dragging the trailing foot.
-        duration = minf(duration,.083)
-    if exposed:
-        duration = clampf(duration*.25,.05,.095)
+func _begin(l: Leg,velocity: Vector3,yaw_rate: float,duration: float,dt: float) -> void:
+    var future := Basis(up,yaw_rate*(duration-dt))
+    var radius := hip_world(l)-body.global_position
+    var travel := velocity*duration+future*radius-radius
+    var height := step_height*lerpf(.78,1.08,stance)
+    if crawl:
+        height *= .60
+    elif l.d.z>0.0:
+        height *= 1.12
+    height *= lerpf(.45,1.0,smoothstep(.55,.95,lateral_stance_scale))
+    l.duration = duration
+    l.step_progress = 0.0
+    l.turn_error = 0.0
+    _start_step(l,height,travel,dt)
+
+func _schedule(velocity: Vector3,yaw_rate: float,dt: float,effort: float,blocked: bool) -> void:
+    crawl = exposed or (not turning and cadence<crawl_threshold)
+    var duration := clampf(1.05/maxf(1.0,effort),.135,.265)
+    if crawl:
+        duration = clampf(.32/maxf(1.0,effort),.065,.205)
+    if blocked:
+        duration = .19
+    if turning:
+        duration = clampf(deg_to_rad(30.0)/absf(yaw_rate),.15,.34)
+    elif absf(yaw_rate)>.65:
+        duration = minf(duration,.135)
     duration = maxf(dt,roundf(duration/dt)*dt)
-    var pairs := SIDE_PAIRS if gallop>.5 else PAIRS
-    var errors := PackedFloat32Array()
+    var scores := PackedFloat32Array()
     for l in limbs:
-        errors.append(0.0)
-        if not l.supported or l.tucked:
+        scores.append(0.0)
+        if not l.supported or l.tucked or l.swinging:
             continue
-        var point := _foothold(l,planar,yaw_rate,duration,wide,dt)
-        l.landing = sample_ground(l,point,planar*(duration-dt))
-        if l.reachable:
-            errors[errors.size()-1] = l.landing.origin.distance_to(l.ground.origin)
-    var threshold := lerpf(.035,step_distance*.77,stride_blend)
+        _plant_target(l,velocity,yaw_rate,duration,dt)
+        if not l.reachable:
+            continue
+        var distance := l.landing.origin.distance_to(l.ground.origin)
+        if blocked:
+            # At a blocking lip keep transferring weight instead of waiting
+            # for translation that cannot happen until a foot is raised.
+            distance = maxf(distance,step_distance)
+        if turning:
+            distance = step_distance if absf(l.turn_error)>=deg_to_rad(turn_trigger) else 0.0
+        scores[scores.size()-1] = distance
+    var threshold := lerpf(.095,.54*step_distance,stride_blend)
     var picks: Array = []
-    if exposed:
-        if grounded_legs<4:
-            return
-        for offset in 4:
-            var idx: int = (crawl_index+offset)%4
-            var id: int = CRAWL[idx]
-            if errors[id]>threshold:
-                crawl_index = (idx+1)%4
+    if crawl:
+        for i in 4:
+            var id: int = CRAWL[(crawl_index+i)%4]
+            if scores[id]>threshold:
                 picks.append(id)
+                crawl_index = (crawl_index+i+1)%4
                 break
     else:
         for group in [next_pair,1-next_pair]:
-            var pair: Array = pairs[group]
-            if maxf(errors[pair[0]],errors[pair[1]])>threshold:
+            var pair: Array = PAIRS[group]
+            if maxf(scores[pair[0]],scores[pair[1]])>threshold:
                 picks = pair
                 next_pair = group
                 break
-    var reserve := 3 if exposed else 2
-    if picks.is_empty() or grounded_legs-picks.size()<reserve:
+    if picks.is_empty() or grounded_legs-picks.size()<(3 if exposed else 2):
         return
-    side_gait = next_side
     active_pair = next_pair
-    phase = 0.0
-    step_duration = duration
     for i in picks:
         var l := limbs[i]
-        var height := step_height*lerpf(.88,1.22,stance)+.055*cadence
-        _start_step(l,height*(.57 if exposed else 1.0),planar*duration,dt)
+        if l.reachable and l.supported:
+            _begin(l,velocity,yaw_rate,duration,dt)
+
+func _swing(l: Leg,dt: float) -> void:
+    # A door may be detected mid-swing. Redirect the destination as well
+    # as the moving pad, so touchdown never restores the old wide target.
+    var side := body.global_basis.x*signf(l.a.x)
+    var excess := (l.destination.origin-body.global_position).dot(side)-_side_limit(l)
+    if excess>.001 and not turning:
+        var new_point := l.destination.origin-side*minf(excess,dt*6.4)
+        var hit := _pad_hit(l,new_point)
+        if not hit.is_empty() and hit.normal.dot(up)>=MIN_DOT and (Vector3(hit.position)-body.global_position).dot(up)<=float(body.max_step_up):
+            l.destination = Transform3D(_pad_basis(hit.normal),hit.position+hit.normal*PAD)
+    l.step_progress = minf(1.0,l.step_progress+dt/l.duration)
+    if l.step_progress>.99999:
+        l.step_progress = 1.0
+    var t := smoothstep(0.0,1.0,l.step_progress)
+    var arc := sin(PI*l.step_progress)
+    l.ground = l.source.interpolate_with(l.destination,t).orthonormalized()
+    l.ground.origin = _swing_point(l,t,l.step_progress)
+    l.lift = l.arc*arc
+    l.request = l.ground
+    l.request.origin += l.lift_axis*l.lift+l.peak_shift*arc
+    if l.step_progress>=1.0:
+        l.swinging = false
 
 func update_contacts(dt: float,planar: Vector3,yaw_rate: float,ratio: float,airborne: bool) -> void:
     space = get_world_3d().direct_space_state
     up = body.global_basis.y.normalized()
     stance = ratio
-    var effort := maxf(planar.length(),absf(yaw_rate)*2.3)
+    var effort := maxf(commanded.length(),absf(yaw_rate)*2.1)
     var response := 1.0-exp(-dt/maxf(.025,step_smoothness))
     var speed_scale: float = float(body.sprint_speed)*body.stance_speed()
     cadence = lerpf(cadence,clampf(effort/speed_scale,0.0,1.0),response)
     stride_blend = lerpf(stride_blend,clampf(effort/2.5,0.0,1.0),response)
-    gallop = smoothstep(sprint_threshold-.09,sprint_threshold+.09,cadence)*float(body.speed_blend)
     exposed = not airborne and (up.dot(body.gravity_up)<.94 or _at_rim())
+    turning = commanded.length()<.1 and absf(yaw_rate)>.06
+    var moving := false
     for l in limbs:
         if airborne or not l.supported:
             _unload(l,dt)
-        elif l.tucked or (not l.grounded and not l.swinging):
+        elif l.swinging:
+            moving = true
+        elif l.tucked or not l.grounded:
             l.platform = null
             l.tucked = false
-            # A missed foothold can be more than a metre from the survey
-            # ray. Reacquire it over successive ticks, without a one-frame snap.
             l.ground = l.contact
             l.request = l.contact
-            var recovery := l.foot.global_position.move_toward(l.contact.origin,dt*17.0)
+            var recovery := l.foot.global_position.move_toward(l.contact.origin,dt*11.0)
             l.request.origin = _guard(hip_world(l),recovery)
-        elif is_instance_valid(l.platform) and not l.swinging:
+        elif is_instance_valid(l.platform):
             l.ground = l.platform.global_transform*l.platform_local
             l.request = l.ground
+        if not l.swinging:
+            l.turn_error = wrapf(l.turn_error+yaw_rate*dt,-PI,PI)
     gait_moment = Vector2.ZERO
     if airborne:
         active_pair = -1
         return
-    if active_pair == -1:
-        _schedule(planar,yaw_rate,dt,effort)
-    if active_pair<0:
-        return
-    phase = minf(1.0,phase+dt/step_duration)
-    if phase>.99999:
-        phase = 1.0
-    var t := smoothstep(0.0,1.0,phase)
-    var arc := 4.0*t*(1.0-t)
+    # Input drives the clock even if motion is blocked. Actual translation
+    # is only used to predict a reachable landing, never to advance phase.
+    var prediction := planar.lerp(commanded,.24) if not commanded.is_zero_approx() else planar
+    if not moving:
+        var blocked := commanded.length()>.45 and planar.length()<.22
+        _schedule(prediction,yaw_rate,dt,effort,blocked)
+    if absf(yaw_rate)>.16 and commanded.length()>.1:
+        var reserve := 0
+        for other in limbs:
+            if other.grounded:
+                reserve += 1
+        for l in limbs:
+            if not l.grounded or not l.supported or l.tucked:
+                continue
+            if l.foot.global_position.distance_to(hip_world(l))<=EMERGENCY_REACH*l.span:
+                continue
+            if exposed and reserve<=3:
+                continue
+            var rescue := .135
+            _plant_target(l,prediction,yaw_rate,rescue,dt)
+            if l.reachable:
+                _begin(l,prediction,yaw_rate,rescue,dt)
+                emergency_steps += 1
+                reserve -= 1
+    moving = false
     for l in limbs:
-        if not l.swinging:
-            continue
-        l.ground = l.source.interpolate_with(l.destination,t).orthonormalized()
-        l.ground.origin = _swing_point(l,t,phase)
-        l.lift = l.arc*arc
-        l.request = l.ground
-        l.request.origin += l.lift_axis*l.lift+l.peak_shift*arc
-        if phase>=1.0:
-            l.swinging = false
-    if not exposed:
-        gait_moment = gallop*Vector2(sin(TAU*phase),sin(PI*phase)*(1.0 if active_pair==0 else -1.0))
-    if phase>=1.0:
-        next_pair = 1-active_pair
-        active_pair = -1
+        if l.swinging:
+            _swing(l,dt)
+            phase = l.step_progress
+            moving = moving or l.swinging
+    if active_pair>=0:
+        if not crawl:
+            gait_moment = cadence*Vector2(sin(TAU*phase),sin(PI*phase)*(1.0 if active_pair==0 else -1.0))
+        if not moving:
+            next_pair = 1-active_pair
+            active_pair = -1
 
-# Solve entirely in skeleton coordinates. Convert to world only at the
-# physics query boundary. No segment changes length to satisfy the target.
-func _limit(angle: float, limits: Vector2) -> float:
-    return clampf(angle,deg_to_rad(limits.x),deg_to_rad(limits.y))
+# Reflect each quadrant into +X (outward) and +Z (fore/aft). In this
+# frame both sectors are 15..75 degrees. The rear sector in the original
+# frame is 105..165 degrees. All limits are applied before writing bones.
+func _workspace(l: Leg,vector: Vector3,limit: float) -> Vector3:
+    var r := l.span
+    var yaw := clampf(atan2(vector.x,vector.z),YAW_MIN,YAW_MAX)
+    var y := clampf(vector.y,-r*.68,r*.42)
+    var planar := Vector2(vector.x,vector.z).length()
+    var lower := sqrt(maxf(.04,pow(MIN_REACH*r,2)-y*y))
+    var upper := sqrt(maxf(.04,pow(limit*r,2)-y*y))
+    planar = clampf(planar,lower,upper)
+    return Vector3(sin(yaw)*planar,y,cos(yaw)*planar)
 
 func _pose(l: Leg,torso: Transform3D,target: Transform3D,bias: float) -> Array[Transform3D]:
-    # Reflect each leg into the same outward (+X), fore/aft (+Z) quadrant.
-    # Joint stops are defined in the moving COG frame, including on ceilings.
     var root := torso*(l.a-rest(cog))
-    var signs := Vector3(signf(l.a.x),1.0,signf(l.d.z))
-    var local := (torso.basis.transposed()*(target.origin-root))*signs
-    local.x = maxf(local.x,.56)
-    local.z = maxf(local.z,.028)
-    var swivel := (l.b-l.a)*signs
-    var yaw := _limit(lerp_angle(atan2(swivel.z,swivel.x),atan2(local.z,local.x),.72),coxa_yaw)
-    var radius := Vector2(local.x,local.z).length()
-    var pitch := _limit(.4*atan2(local.y,radius)+.98*smoothstep(1.85,1.18,radius),coxa_pitch)
-    var socket := Vector3(cos(yaw)*cos(pitch),sin(pitch),sin(yaw)*cos(pitch))*swivel.length()
+    var signs := Vector3(signf(l.a.x),1,signf(l.d.z))
+    var desired := (torso.basis.transposed()*(target.origin-root))*signs
+    # Reserve room for the knee capsule as well as the pad. When a deep
+    # lateral fold would push the knee outside, fold along the lane instead.
+    var clearance := room.x if l.a.x<0 else room.y
+    var tuck := 1.0-smoothstep(1.26,1.52,clearance)
+    desired.z = maxf(desired.z,tuck*lerpf(1.24,1.48,smoothstep(-.73,-.48,desired.y)))
+    var local := _workspace(l,desired,MAX_REACH)
+    var az := atan2(local.x,local.z)
+    var horizontal := Vector3(sin(az),0,cos(az))
+    var u := l.b.distance_to(l.c)
+    var v := l.c.distance_to(l.d)
+    var narrow := 1.0-smoothstep(.55,.95,lateral_stance_scale)
+    var pitch := lerpf(PITCH_MIN,PITCH_MAX,maxf(narrow,smoothstep(1.6,1.05,local.length())))
+    var socket := (horizontal*cos(pitch)+Vector3.UP*sin(pitch))*l.a.distance_to(l.b)
     var delta := local-socket
-    var u := (l.c-l.b).length()
-    var v := (l.d-l.c).length()
-    # Inside a tight fold the unconstrained upper link points back through
-    # the hip. Move the reachable arc out before solving the hinge.
-    var radial_min := v*v-u*u+2.0*u*(delta.y+.09)-delta.y*delta.y
-    delta.x = maxf(delta.x,sqrt(maxf(.04,radial_min-delta.z*delta.z)))
-    delta.z = maxf(.028-socket.z,delta.z)
-    var axis := delta.normalized()
-    var knee := _limit(acos(clampf((u*u+v*v-delta.length_squared())/(2.0*u*v),-1.0,1.0)),knee_angle)
-    var distance := sqrt(u*u+v*v-2.0*u*v*cos(knee))
+    var d_min := maxf(l.span*MIN_REACH,sqrt(u*u+v*v-2*u*v*cos(KNEE_MIN)))
+    var d_max := minf(l.span*MAX_REACH,sqrt(u*u+v*v-2*u*v*cos(KNEE_MAX)))
+    # Bound horizontal reach while keeping an attainable sole on its plane.
+    var y := clampf(delta.y,-v+u*sin(PITCH_MIN)+.003,u*sin(PITCH_MAX)-.015)
+    var planar_min := sqrt(maxf(.04,d_min*d_min-y*y))
+    var planar_max := sqrt(maxf(.04,d_max*d_max-y*y))
+    planar_max = minf(planar_max,u*cos(PITCH_MIN)+sqrt(maxf(0.0,v*v-pow(y-u*sin(PITCH_MIN),2))))
+    var radial := clampf(delta.dot(horizontal),planar_min,planar_max)
+    var distance := sqrt(radial*radial+y*y)
     var along := (distance*distance+u*u-v*v)/(2.0*distance)
     var bend := sqrt(maxf(0.0,u*u-along*along))
-    var crouch := 1.0-stance
-    var pole := Vector3(.35+1.16*crouch,1.65+.55*crouch,.08)
-    var normal := pole.slide(axis).normalized().rotated(axis,bias)
-    if normal.y<.01:
-        normal = Vector3.UP.slide(axis).normalized()
-    var upper := axis*along+normal*bend
-    var elevation := _limit(asin(clampf(upper.y/u,-1.0,1.0)),femur_pitch)
-    var bearing := atan2(upper.z,maxf(.012,upper.x))
-    upper = Vector3(cos(bearing)*cos(elevation),sin(elevation),sin(bearing)*cos(elevation))*u
-    # Reconstruct the lower link from the stopped upper direction. Clamping
-    # the toe afterward would violate the hinge or change the tibia length.
-    var direction := upper/u
-    var plane := axis.slide(direction).normalized()
-    if plane.is_zero_approx():
-        plane = Vector3.DOWN.slide(direction).normalized()
-    var lower := (plane*sin(knee)-direction*cos(knee))*v
+    # Pick the elevated solution on the circle of possible knees. Rotating
+    # around this circle preserves both link lengths and keeps the toe fixed.
+    var ceiling := (along*y+bend*radial)/distance
+    var elbow_y := clampf(ceiling-u*absf(bias)*.22,u*sin(PITCH_MIN),u*sin(PITCH_MAX))
+    var elbow_r := sqrt(maxf(.0001,u*u-elbow_y*elbow_y))
+    var projection := (along*distance-y*elbow_y)/radial
+    var offset := acos(clampf(projection/elbow_r,-1.0,1.0))
+    # The alternate bend plane is only valid on the outside of the socket.
+    var bearing := az-offset if bias<0.0 and az>offset+.04 else az+offset
+    var upper := Vector3(elbow_r*sin(bearing),elbow_y,elbow_r*cos(bearing))
     var hip := root+torso.basis*(socket*signs)
     var joint := hip+torso.basis*(upper*signs)
-    var toe := joint+torso.basis*(lower*signs)
+    var toe := hip+torso.basis*((horizontal*radial+Vector3.UP*y)*signs)
     return [aligned(l.c-l.b,joint-hip,hip),aligned(l.d-l.c,toe-joint,joint),
             Transform3D(target.basis.orthonormalized(),toe),aligned(l.b-l.a,hip-root,root)]
 
@@ -831,7 +960,7 @@ func _recover_pad(l: Leg,torso: Transform3D,inv: Transform3D,poses: Array[Transf
     var n := l.ground.basis.y
     var toe := skeleton.to_global(poses[2].origin)
     var displacement := toe-l.ground.origin
-    if absf(displacement.dot(n))<.018:
+    if absf(displacement.dot(n))<.018 and displacement.length()<.05:
         return poses
     var wanted := inv*l.ground
     for angle: float in [.22,-.22,.42,-.42]:
@@ -840,7 +969,8 @@ func _recover_pad(l: Leg,torso: Transform3D,inv: Transform3D,poses: Array[Transf
             return alternative
     var inward := (hip_world(l)-toe).slide(n).normalized()
     var away := displacement.slide(n).normalized()
-    for shift: Vector3 in [away*.09,inward*.11,away*.18,inward*.19]:
+    var along := body.global_basis.z*signf(l.d.z)
+    for shift: Vector3 in [away*.09,inward*.11,along*.14,away*.18,inward*.19,along*.23]:
         var candidate := l.ground.origin+shift
         var hit := line_hit(candidate,candidate-n*(PAD+.045))
         if hit.is_empty() or hit.normal.dot(n)<.98:
@@ -866,15 +996,13 @@ func solve(dt: float) -> void:
             old = body.global_transform*previous_frame.affine_inverse()*old
         var goal := l.request.orthonormalized()
         var hip := hip_world(l)
-        # A fast swing can pass almost directly under the socket. Route
-        # it around the outside of the minimum fold radius instead.
-        if l.swinging and not l.tucked:
-            var lateral := body.global_basis.x*signf(l.a.x)
-            var relative := goal.origin-hip
-            var longitudinal := relative.dot(body.global_basis.z)
-            var minimum := sqrt(maxf(0.0,1.26*1.26-longitudinal*longitudinal))
-            var widen := maxf(0.0,minimum-relative.dot(lateral))
-            goal.origin += lateral*widen*smoothstep(0.0,.22,l.lift)
+        # Ease an in-flight width correction. Grounded feet stay anchored
+        # while the next planned landing receives the narrower footprint.
+        var side := body.global_basis.x*signf(l.a.x)
+        var lateral := (goal.origin-body.global_position).dot(side)
+        if l.swinging:
+            var last_width := (old.origin-body.global_position).dot(side)
+            goal.origin -= side*maxf(0.0,lateral-maxf(last_width-dt*6.4,_side_limit(l)))
         var guarded := goal.origin if l.supported and not l.swinging and not l.tucked else _guard(hip,goal.origin)
         guarded = _guard(old.origin,guarded)
         var target := guarded
@@ -911,8 +1039,9 @@ func solve(dt: float) -> void:
             var point := body.to_local(l.foot.global_position)
             points.append(point)
             center += point
-        var flare := Vector3(signf(l.a.x)*(.18+.64*(1.0-stance)),1.08-.48*stance,0)
-        l.pole.global_position = skeleton.to_global(poses[1].origin+torso.basis*flare)
+        var flare := deg_to_rad(lerpf(35.0,45.0,(1.0-stance)*lateral_stance_scale))
+        var pole := Vector3(signf(l.a.x)*sin(flare),cos(flare),0)
+        l.pole.global_position = skeleton.to_global(poses[3].origin+torso.basis*pole*1.65)
         skeleton.set_bone_global_pose(l.hip,poses[3])
         skeleton.set_bone_global_pose(l.upper,poses[0])
         skeleton.set_bone_global_pose(l.lower,poses[1])

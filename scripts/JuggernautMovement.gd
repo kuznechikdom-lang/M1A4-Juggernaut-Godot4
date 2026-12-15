@@ -53,6 +53,7 @@ var windup_left := 0.0
 var blade_angle := 0.0
 var blade_velocity := 0.0
 var blade_index: int
+var turn_input := 0.0
 var jump_queued := false
 var clock := 0.0
 var stance_goal := 0.5
@@ -137,7 +138,9 @@ func _physics_process(dt: float) -> void:
     if collapse.down:
         return
     var move := Vector3.ZERO
+    turn_input = 0.0
     if not collapse.busy():
+        turn_input = float(Input.is_physical_key_pressed(KEY_Q))-float(Input.is_physical_key_pressed(KEY_E))
         move.x = float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
         move.z = float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W))
         var raise_axis := float(Input.is_physical_key_pressed(KEY_R)) - float(Input.is_physical_key_pressed(KEY_F))
@@ -178,7 +181,7 @@ func _follow_ground(center: Dictionary,travel: Vector3,dt: float) -> void:
     if not _within_limit(support,up):
         support = up
     var planted: Vector3 = legs.contact_normals(support)
-    var total: Vector3 = support*6.0+planted
+    var total: Vector3 = support*2.0+planted
     if not travel.is_zero_approx():
         for span: float in [.8,1.9]:
             var ahead := global_position+travel.normalized()*span
@@ -271,10 +274,19 @@ func _surface_move(dt: float) -> void:
         return
     var center := _belly()
     var height: float = legs.support_height
+    var contacts := 0
+    var loaded_height := 0.0
+    for l in legs.limbs:
+        if l.grounded and l.supported:
+            loaded_height += (Vector3(l.ground.origin)-l.ground.basis.y*legs.PAD-global_position).dot(up)
+            contacts += 1
+    if contacts>=2:
+        height = loaded_height/contacts
     if not center.is_empty() and _within_limit(center.normal,up):
         var level := (Vector3(center.position)-global_position).dot(up)
         if absf(level)<=maxf(cling_range,max_step_up):
-            height = level
+            height = lerpf(height,level,.55) if contacts>=2 else level
+            height = maxf(height,level-floor_snap_length)
     # Straddle the split bridge: a ray through its centre gap can see
     # the ground far below the two actual load-bearing lanes.
     for side: float in [-.5,.5]:
@@ -376,13 +388,16 @@ func _air_move(dt: float,input: Vector3,speed: float) -> void:
         velocity = velocity.slide(hit.get_normal())
         _slide(hit.get_remainder().slide(hit.get_normal()))
     _survey()
-    if detach_time>0.0 or impact<0.0 or surface_normal.y<.74 or footprint_count<3:
+    if detach_time>0.0 or impact<0.0 or surface_normal.y<.74:
         return
     var ground := _belly()
     var landing: float = legs.support_height
     if not ground.is_empty() and _within_limit(ground.normal,Vector3.UP):
         landing = (Vector3(ground.position)-global_position).dot(surface_normal)
-    if landing>=-.035 and landing<.75:
+    if landing>=-.035 and landing<.85 and not ground.is_empty():
+        var candidate := global_transform.translated(surface_normal*landing)
+        if legs.survey(candidate,false)<3:
+            return
         _slide(surface_normal*landing)
         _survey()
         if footprint_count>=3:
@@ -400,8 +415,14 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
     var fast_goal := 1.0 if fast and direction.length_squared()>.05 else 0.0
     speed_blend = move_toward(speed_blend,fast_goal,dt*3.4)
     var top_speed := lerpf(walk_speed,sprint_speed,speed_blend)*factor
+    legs.commanded = Vector3.ZERO
     if adhesion_active:
         _slide(legs.support_motion())
+        legs.measure_width(dt,direction*top_speed)
+        top_speed *= legs.lateral_stance_scale
+        # A three-contact climb has one quarter-cycle per leg to move.
+        var slope := surface_normal.dot(gravity_up)
+        top_speed = minf(top_speed,lerpf(4.35,sprint_speed*factor,smoothstep(.72,.96,slope)))
     var prev := global_position
     var yaw_rate := 0.0
     var local_accel := Vector3.ZERO
@@ -421,6 +442,7 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
             _take_off(true)
     if adhesion_active:
         var desired := direction.slide(surface_normal).limit_length()*top_speed
+        legs.commanded = desired
         var old_planar := planar
         var accel := 12.0 if desired.is_zero_approx() else 9.5
         planar = planar.move_toward(desired,accel*dt)
@@ -428,6 +450,9 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
         if not direction.is_zero_approx() and planar.length_squared()>.04:
             var yaw := (-global_basis.z).signed_angle_to(planar.normalized(),surface_normal)
             yaw_rate = clampf(yaw*5.0,-2.35,2.35)
+        if absf(turn_input)>.05:
+            yaw_rate = turn_input*1.72
+        yaw_rate *= legs.lateral_stance_scale
         _follow_ground(_belly(),planar,dt)
         yaw_rate = legs.check_clearance(planar,yaw_rate,dt)
         if legs.wall_blocked:
@@ -480,6 +505,8 @@ func _clearance_height() -> float:
 func suspension(dt: float,acc: Vector3,yaw_rate: float) -> void:
     var rest := skeleton.get_bone_rest(legs.cog)
     var ride := lerpf(min_ride_height,max_ride_height,stance_height_ratio)
+    var narrow := 1.0-smoothstep(.55,.93,float(legs.lateral_stance_scale))
+    ride = maxf(ride,lerpf(min_ride_height,1.10,narrow))
     var goal := Vector3(0,ride-rest.origin.y,0)
     var load_target := Vector3.ZERO
     if adhesion_active:
@@ -489,6 +516,7 @@ func suspension(dt: float,acc: Vector3,yaw_rate: float) -> void:
         load_target -= acc.slide(Vector3.UP).limit_length(12.0)*.002
         goal.x += load_target.z*.62 + legs.gait_moment.x*.14
         goal.z -= load_target.x*.62 + legs.gait_moment.y*.17
+        goal.z *= 1.0-.82*narrow
         goal.x += clampf(terrain.x,-.23,.23) - clampf(acc.z*.006,-.08,.08)
         goal.z += clampf(terrain.z,-.24,.24) + clampf(-acc.x*.006+yaw_rate*.028,-.13,.13)
         goal.y += clampf(terrain.y,-.16,.22) + sin(clock*2.35)*.008

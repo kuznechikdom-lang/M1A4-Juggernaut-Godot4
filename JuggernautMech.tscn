@@ -112,7 +112,8 @@ height = 0.2989720
 [node name="JuggernautController" type="CharacterBody3D"]
 collision_layer = 2
 collision_mask = 1
-floor_snap_length = 0.0
+floor_snap_length = 0.12
+safe_margin = 0.003
 floor_max_angle = 0.7330383
 floor_stop_on_slope = true
 floor_constant_speed = true

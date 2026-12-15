@@ -369,6 +369,46 @@ size = Vector3(13.2, 0.012, 1.68)
 [sub_resource type="BoxMesh" id="Profile_91"]
 size = Vector3(4.62, 0.015, 1.56)
 
+[sub_resource type="BoxShape3D" id="CompressionWallShape"]
+size = Vector3(0.55, 2.8, 18)
+
+[sub_resource type="StandardMaterial3D" id="LaneTeal"]
+albedo_color = Color(0.035, 0.63, 0.52, 1)
+roughness = 0.66
+
+[sub_resource type="StandardMaterial3D" id="LaneAmber"]
+albedo_color = Color(1, 0.57, 0.06, 1)
+roughness = 0.66
+
+[sub_resource type="StandardMaterial3D" id="LaneIvory"]
+albedo_color = Color(1, 0.96, 0.77, 1)
+roughness = 0.66
+
+[sub_resource type="StandardMaterial3D" id="LaneNavy"]
+albedo_color = Color(0.045, 0.092, 0.16, 1)
+roughness = 0.66
+
+[sub_resource type="BoxMesh" id="LaneWall"]
+size = Vector3(0.55, 2.8, 18)
+
+[sub_resource type="BoxMesh" id="LaneBand"]
+size = Vector3(0.57, 0.055, 18.015)
+
+[sub_resource type="BoxMesh" id="LaneStop"]
+size = Vector3(0.57, 2.813, 0.16)
+
+[sub_resource type="BoxMesh" id="LaneTick"]
+size = Vector3(0.57, 0.32, 0.062)
+
+[sub_resource type="BoxMesh" id="LaneStripe"]
+size = Vector3(0.055, 0.009, 17.92)
+
+[sub_resource type="BoxMesh" id="LaneDash"]
+size = Vector3(0.075, 0.009, 0.68)
+
+[sub_resource type="BoxMesh" id="LaneThreshold"]
+size = Vector3(3.18, 0.009, 0.1)
+
 [node name="TestArena" type="Node3D"]
 
 [node name="Daylight" type="WorldEnvironment" parent="."]
@@ -4556,3 +4596,276 @@ font_size = 100
 outline_size = 0
 text = "04   /   ASCENT"
 modulate = Color(1, 0.98, 0.88, 1)
+
+[node name="StanceCompression" type="Node3D" parent="."]
+position = Vector3(-31, 0, 1)
+
+[node name="West" type="StaticBody3D" parent="StanceCompression"]
+position = Vector3(-1.875, 1.4, 0)
+collision_layer = 1
+
+[node name="Collision" type="CollisionShape3D" parent="StanceCompression/West"]
+shape = SubResource("CompressionWallShape")
+
+[node name="Panel" type="MeshInstance3D" parent="StanceCompression/West"]
+position = Vector3(0, 0, 0)
+mesh = SubResource("LaneWall")
+material_override = SubResource("LaneTeal")
+
+[node name="Skirt" type="MeshInstance3D" parent="StanceCompression/West"]
+position = Vector3(0, -1.23, 0)
+mesh = SubResource("LaneBand")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Crown" type="MeshInstance3D" parent="StanceCompression/West"]
+position = Vector3(0, 1.22, 0)
+mesh = SubResource("LaneBand")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="North" type="MeshInstance3D" parent="StanceCompression/West"]
+position = Vector3(0, 0, -8.81)
+mesh = SubResource("LaneStop")
+material_override = SubResource("LaneNavy")
+cast_shadow = 0
+
+[node name="South" type="MeshInstance3D" parent="StanceCompression/West"]
+position = Vector3(0, 0, 8.81)
+mesh = SubResource("LaneStop")
+material_override = SubResource("LaneNavy")
+cast_shadow = 0
+
+[node name="Gauge0" type="MeshInstance3D" parent="StanceCompression/West"]
+position = Vector3(0, 0.99, -8.1)
+mesh = SubResource("LaneTick")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Gauge1" type="MeshInstance3D" parent="StanceCompression/West"]
+position = Vector3(0, 0.99, -5.3999999999999995)
+mesh = SubResource("LaneTick")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Gauge2" type="MeshInstance3D" parent="StanceCompression/West"]
+position = Vector3(0, 0.99, -2.6999999999999993)
+mesh = SubResource("LaneTick")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Gauge3" type="MeshInstance3D" parent="StanceCompression/West"]
+position = Vector3(0, 0.99, 1.7763568394002505e-15)
+mesh = SubResource("LaneTick")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Gauge4" type="MeshInstance3D" parent="StanceCompression/West"]
+position = Vector3(0, 0.99, 2.700000000000001)
+mesh = SubResource("LaneTick")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Gauge5" type="MeshInstance3D" parent="StanceCompression/West"]
+position = Vector3(0, 0.99, 5.4)
+mesh = SubResource("LaneTick")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Gauge6" type="MeshInstance3D" parent="StanceCompression/West"]
+position = Vector3(0, 0.99, 8.100000000000003)
+mesh = SubResource("LaneTick")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="WestLine" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(-1.41, 0.006, 0)
+mesh = SubResource("LaneStripe")
+material_override = SubResource("LaneTeal")
+cast_shadow = 0
+
+[node name="WestGate" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(0, 0.006, -9.1)
+mesh = SubResource("LaneThreshold")
+material_override = SubResource("LaneNavy")
+cast_shadow = 0
+
+[node name="LabelWest" type="Label3D" parent="StanceCompression"]
+position = Vector3(0, 0.018, -9.85)
+rotation = Vector3(-1.5707963, 3.1415926, 0)
+font_size = 82
+pixel_size = 0.0044
+outline_size = 0
+text = "05   /   COMPRESSION   •   3.20 m"
+modulate = Color(0.045, 0.092, 0.16, 1)
+
+[node name="East" type="StaticBody3D" parent="StanceCompression"]
+position = Vector3(1.875, 1.4, 0)
+collision_layer = 1
+
+[node name="Collision" type="CollisionShape3D" parent="StanceCompression/East"]
+shape = SubResource("CompressionWallShape")
+
+[node name="Panel" type="MeshInstance3D" parent="StanceCompression/East"]
+position = Vector3(0, 0, 0)
+mesh = SubResource("LaneWall")
+material_override = SubResource("LaneAmber")
+
+[node name="Skirt" type="MeshInstance3D" parent="StanceCompression/East"]
+position = Vector3(0, -1.23, 0)
+mesh = SubResource("LaneBand")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Crown" type="MeshInstance3D" parent="StanceCompression/East"]
+position = Vector3(0, 1.22, 0)
+mesh = SubResource("LaneBand")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="North" type="MeshInstance3D" parent="StanceCompression/East"]
+position = Vector3(0, 0, -8.81)
+mesh = SubResource("LaneStop")
+material_override = SubResource("LaneNavy")
+cast_shadow = 0
+
+[node name="South" type="MeshInstance3D" parent="StanceCompression/East"]
+position = Vector3(0, 0, 8.81)
+mesh = SubResource("LaneStop")
+material_override = SubResource("LaneNavy")
+cast_shadow = 0
+
+[node name="Gauge0" type="MeshInstance3D" parent="StanceCompression/East"]
+position = Vector3(0, 0.99, -8.1)
+mesh = SubResource("LaneTick")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Gauge1" type="MeshInstance3D" parent="StanceCompression/East"]
+position = Vector3(0, 0.99, -5.3999999999999995)
+mesh = SubResource("LaneTick")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Gauge2" type="MeshInstance3D" parent="StanceCompression/East"]
+position = Vector3(0, 0.99, -2.6999999999999993)
+mesh = SubResource("LaneTick")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Gauge3" type="MeshInstance3D" parent="StanceCompression/East"]
+position = Vector3(0, 0.99, 1.7763568394002505e-15)
+mesh = SubResource("LaneTick")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Gauge4" type="MeshInstance3D" parent="StanceCompression/East"]
+position = Vector3(0, 0.99, 2.700000000000001)
+mesh = SubResource("LaneTick")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Gauge5" type="MeshInstance3D" parent="StanceCompression/East"]
+position = Vector3(0, 0.99, 5.4)
+mesh = SubResource("LaneTick")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Gauge6" type="MeshInstance3D" parent="StanceCompression/East"]
+position = Vector3(0, 0.99, 8.100000000000003)
+mesh = SubResource("LaneTick")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="EastLine" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(1.41, 0.006, 0)
+mesh = SubResource("LaneStripe")
+material_override = SubResource("LaneAmber")
+cast_shadow = 0
+
+[node name="EastGate" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(0, 0.006, 9.1)
+mesh = SubResource("LaneThreshold")
+material_override = SubResource("LaneNavy")
+cast_shadow = 0
+
+[node name="LabelEast" type="Label3D" parent="StanceCompression"]
+position = Vector3(0, 0.018, 9.85)
+rotation = Vector3(-1.5707963, 0, 0)
+font_size = 82
+pixel_size = 0.0044
+outline_size = 0
+text = "05   /   COMPRESSION   •   3.20 m"
+modulate = Color(0.045, 0.092, 0.16, 1)
+
+[node name="Center0" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(0, 0.006, -8.25)
+mesh = SubResource("LaneDash")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Center1" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(0, 0.006, -6.75)
+mesh = SubResource("LaneDash")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Center2" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(0, 0.006, -5.25)
+mesh = SubResource("LaneDash")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Center3" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(0, 0.006, -3.75)
+mesh = SubResource("LaneDash")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Center4" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(0, 0.006, -2.25)
+mesh = SubResource("LaneDash")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Center5" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(0, 0.006, -0.75)
+mesh = SubResource("LaneDash")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Center6" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(0, 0.006, 0.75)
+mesh = SubResource("LaneDash")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Center7" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(0, 0.006, 2.25)
+mesh = SubResource("LaneDash")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Center8" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(0, 0.006, 3.75)
+mesh = SubResource("LaneDash")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Center9" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(0, 0.006, 5.25)
+mesh = SubResource("LaneDash")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Center10" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(0, 0.006, 6.75)
+mesh = SubResource("LaneDash")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
+
+[node name="Center11" type="MeshInstance3D" parent="StanceCompression"]
+position = Vector3(0, 0.006, 8.25)
+mesh = SubResource("LaneDash")
+material_override = SubResource("LaneIvory")
+cast_shadow = 0
