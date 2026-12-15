@@ -38,10 +38,19 @@ const WINDUP := 0.12
 @onready var chase := get_node_or_null("../Chase")
 var gravity_up: Vector3 = -Vector3(ProjectSettings.get_setting("physics/3d/default_gravity_vector")).normalized()
 var footprint_count := 0
+var last_surface_normal := Vector3.UP
+var roll_start := Basis.IDENTITY
+var roll_progress := 1.0
+var roll_duration := 0.0
+var imbalance := 0.0
+var tip_accel := Vector2.ZERO
 var tip_rate := Vector2.ZERO
 var tip_angle := Vector2.ZERO
 var weight_offset := Vector3.ZERO
 var edge_slide := Vector3.ZERO
+var slip_level := 0.0
+var landing_reach := 0.0
+var touchdown := 0.0
 var surface_normal := Vector3.UP
 var view_frame := Basis.IDENTITY
 var view_yaw := 0.0
@@ -198,27 +207,71 @@ func _follow_ground(center: Dictionary,travel: Vector3,dt: float) -> void:
 func _survey() -> void:
     footprint_count = legs.survey(global_transform)
 
-func _lose_support() -> void:
+func _support_arm() -> Vector3:
+    var com := skeleton.to_global(skeleton.get_bone_global_pose(legs.cog).origin)
+    return legs.overhang(com,gravity_up)
+
+func _edge_balance(dt: float) -> void:
+    if surface_normal.dot(gravity_up)<.74 or windup_left>0.0:
+        imbalance = 0.0
+        return
+    # A deliberate swing temporarily narrows the polygon. Only persistent
+    # unsupported weight should pull the walker off its current foothold.
+    var arm := _support_arm()
+    var transferring := false
+    for l in legs.limbs:
+        transferring = transferring or l.swinging
+    if transferring or arm.length_squared()<.0025:
+        imbalance = 0.0
+        return
+    imbalance += dt
+    if imbalance>.24:
+        _lose_support(arm)
+
+func _lose_support(arm: Vector3 = Vector3.ZERO) -> void:
     if not adhesion_active:
         return
-    var center := Vector3.ZERO
-    var count := 0
-    for l in legs.limbs:
-        if l.supported and l.grounded:
-            center += to_local(l.foot.global_position)
-            count += 1
+    if arm.is_zero_approx():
+        arm = _support_arm()
     _take_off(false)
-    if surface_normal.dot(gravity_up)<.74 or count==0:
+    if last_surface_normal.dot(gravity_up)<.74 or arm.is_zero_approx():
         return
-    # Gravity acting at the COG about the remaining line of contact.
-    # Divide the moment by a unit-mass inertia with a parallel-axis term.
-    var arm := -(center/count).slide(Vector3.UP).limit_length(2.5)
-    var torque := arm.cross(global_basis.transposed()*(-gravity_up*GRAVITY))
-    tip_rate = Vector2(torque.x,torque.z)*edge_torque/(.72+arm.length_squared())
-    edge_slide = (global_basis*arm).slide(gravity_up).normalized()
+    # Unit-mass moment about the closest edge, with the parallel-axis term.
+    var torque := global_basis.transposed()*arm.cross(-gravity_up*GRAVITY)
+    tip_accel = Vector2(torque.x,torque.z)*edge_torque/(.72+arm.length_squared())
+    edge_slide = arm.normalized()
+    slip_level = global_position.dot(gravity_up)
     detach_time = .24
 
+func _start_roll() -> void:
+    roll_start = global_basis.orthonormalized()
+    roll_progress = 0.0
+    var pod := hull.global_position
+    var below := probe(pod,pod-gravity_up*90.0)
+    var drop := 20.0 if below.is_empty() else maxf(0.0,(pod-Vector3(below.position)).dot(gravity_up)-hull.position.y)
+    var falling := -velocity.dot(gravity_up)
+    var until_floor := (sqrt(falling*falling+2.0*GRAVITY*drop)-falling)/GRAVITY
+    roll_duration = clampf(until_floor*.82,.16,.78)
+
+func _roll_in_flight(dt: float) -> void:
+    roll_progress = minf(1.0,roll_progress+dt/roll_duration)
+    var t := smoothstep(0.0,1.0,roll_progress)
+    # A signed half-turn about local forward avoids the ambiguous shortest
+    # arc between antiparallel ups. Level a sloped ceiling simultaneously.
+    var level := Quaternion(-roll_start.y,gravity_up)
+    var pose := Basis(Quaternion.IDENTITY.slerp(level,t))*roll_start*Basis(Vector3.FORWARD,t*PI)
+    var pod := hull.global_position
+    global_basis = pose.orthonormalized()
+    surface_normal = global_basis.y
+    up_direction = surface_normal
+    global_position += pod-hull.global_position
+
 func _take_off(launch: bool) -> void:
+    landing_reach = 0.0
+    touchdown = 0.0
+    last_surface_normal = surface_normal
+    roll_progress = 1.0
+    imbalance = 0.0
     adhesion_active = false
     edge_slide = Vector3.ZERO
     tip_angle = Vector2.ZERO
@@ -226,8 +279,8 @@ func _take_off(launch: bool) -> void:
     windup_left = 0.0
     flight_time = 0.0
     detach_time = .19 if launch else .06
-    var front := (-view_frame.z).slide(Vector3.UP)
-    if surface_normal.y<.6 and absf(surface_normal.y)<.94:
+    var front := (-global_basis.z).slide(gravity_up)
+    if absf(last_surface_normal.dot(gravity_up))<=.5:
         front = -surface_normal.slide(Vector3.UP)
     if front.length_squared()<.001:
         front = Vector3.FORWARD
@@ -241,6 +294,8 @@ func _take_off(launch: bool) -> void:
         else:
             velocity += Vector3.UP*jump_force
         spring_rate.y = 1.6
+    if last_surface_normal.dot(gravity_up)<-.5:
+        _start_roll()
     planar = Vector3.ZERO
 
 func _slide(motion: Vector3) -> void:
@@ -316,10 +371,14 @@ func _align_flight(up: Vector3,dt: float) -> void:
 
 func _land(normal: Vector3,impact: float,grab: bool) -> void:
     adhesion_active = true
+    roll_progress = 1.0
+    imbalance = 0.0
     tip_angle = Vector2.ZERO
     tip_rate = Vector2.ZERO
     edge_slide = Vector3.ZERO
-    legs.reset_contacts()
+    landing_reach = 0.0
+    touchdown = .14
+    legs.reset_contacts(true)
     air_speed = 0.0
     var tangent := velocity.slide(normal)
     planar = Vector3.ZERO if grab else tangent.slide(surface_normal).limit_length(sprint_speed)
@@ -351,18 +410,28 @@ func _air_move(dt: float,input: Vector3,speed: float) -> void:
         var lateral := velocity.slide(Vector3.UP).move_toward(aim*maxf(speed,5.25),air_control*dt)
         velocity = lateral+Vector3.UP*velocity.y
     if not edge_slide.is_zero_approx():
-        # Integrate the tip during the fall. Continue sliding clear of the
-        # lip when the remaining part of the hull is in contact with it.
-        tip_angle = (tip_angle+tip_rate*minf(flight_time,.24)*dt).limit_length(.56)
-        velocity += edge_slide*maxf(0.0,minf(4.0-velocity.dot(edge_slide),GRAVITY*.52*dt))
+        tip_rate += (tip_accel-3.8*tip_rate)*dt
+        tip_angle = (tip_angle+tip_rate*dt).limit_length(.56)
+        # Keep sliding off the lip if the underside is still on the corner.
+        velocity += edge_slide*clampf(4.0-velocity.dot(edge_slide),0.0,GRAVITY*.52*dt)
+    var rolling := roll_progress<1.0
+    if rolling:
+        _roll_in_flight(dt)
     velocity -= gravity_up*GRAVITY*dt
     air_speed = velocity.y
     var impact := -velocity.y
     var wall := _wall_candidate(aim) if impact>0.0 and detach_time<=0.0 and impact<=max_grab_fall_speed else {}
-    var floor_hit := probe(hull.global_position,hull.global_position-Vector3.UP*(hull.position.y+1.12))
-    var near_floor: bool = not floor_hit.is_empty() and _within_limit(floor_hit.normal,Vector3.UP)
+    var down_range := hull.position.y+maxf(1.12,impact*.2)
+    var floor_hit := probe(hull.global_position,hull.global_position-gravity_up*down_range)
+    var gap_below := INF
+    if not floor_hit.is_empty() and _within_limit(floor_hit.normal,gravity_up):
+        gap_below = (hull.global_position-Vector3(floor_hit.position)).dot(gravity_up)-hull.position.y
+    var near_floor := gap_below<=1.12
+    landing_reach = 0.0
+    if impact>0.0 and surface_normal.dot(gravity_up)>.8 and is_finite(gap_below):
+        landing_reach = smoothstep(.19,.035,gap_below/maxf(impact,3.0))
     var want_grab := false
-    if not wall.is_empty() and not near_floor:
+    if not rolling and not wall.is_empty() and not near_floor:
         var n: Vector3 = wall.normal
         var forward := Vector3.UP.slide(n).normalized()
         var frame := Transform3D(Basis.looking_at(forward,n),wall.position)
@@ -381,14 +450,14 @@ func _air_move(dt: float,input: Vector3,speed: float) -> void:
     # Steering back after a jump keeps the feet facing the wall during
     # the ballistic arc. The actual catch still needs three independent hits.
     var returning := aim.dot(surface_normal)<-.55 and absf(surface_normal.y)<.6 and flight_time<1.12 and impact<=max_grab_fall_speed
-    if not want_grab and (near_floor or (not returning and flight_time>.36)):
+    if not rolling and not want_grab and (near_floor or (not returning and flight_time>.36)):
         _align_flight(Vector3.UP,dt)
     var hit := move_and_collide(velocity*dt)
     if hit:
         velocity = velocity.slide(hit.get_normal())
         _slide(hit.get_remainder().slide(hit.get_normal()))
     _survey()
-    if detach_time>0.0 or impact<0.0 or surface_normal.y<.74:
+    if roll_progress<1.0 or detach_time>0.0 or impact<0.0 or surface_normal.y<.74:
         return
     var ground := _belly()
     var landing: float = legs.support_height
@@ -396,6 +465,8 @@ func _air_move(dt: float,input: Vector3,speed: float) -> void:
         landing = (Vector3(ground.position)-global_position).dot(surface_normal)
     if landing>=-.035 and landing<.85 and not ground.is_empty():
         var candidate := global_transform.translated(surface_normal*landing)
+        if not edge_slide.is_zero_approx() and flight_time<.65 and candidate.origin.dot(gravity_up)>=slip_level-.08:
+            return
         if legs.survey(candidate,false)<3:
             return
         _slide(surface_normal*landing)
@@ -474,7 +545,10 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
     suspension(dt,local_accel,yaw_rate)
     legs.solve(dt)
     grounded_legs = legs.grounded_legs if adhesion_active else 0
-    if adhesion_active and (footprint_count<4 or surface_normal.dot(gravity_up)<.74) and grounded_legs<3:
+    touchdown = maxf(0.0,touchdown-dt)
+    if adhesion_active:
+        _edge_balance(dt)
+    if adhesion_active and touchdown<=0.0 and (footprint_count<4 or surface_normal.dot(gravity_up)<.74) and grounded_legs<3:
         _lose_support()
         grounded_legs = 0
     if collapse.busy():
@@ -517,9 +591,9 @@ func suspension(dt: float,acc: Vector3,yaw_rate: float) -> void:
         goal.x += load_target.z*.62 + legs.gait_moment.x*.14
         goal.z -= load_target.x*.62 + legs.gait_moment.y*.17
         goal.z *= 1.0-.82*narrow
-        goal.x += clampf(terrain.x,-.23,.23) - clampf(acc.z*.006,-.08,.08)
-        goal.z += clampf(terrain.z,-.24,.24) + clampf(-acc.x*.006+yaw_rate*.028,-.13,.13)
-        goal.y += clampf(terrain.y,-.16,.22) + sin(clock*2.35)*.008
+        goal.x += clampf(terrain.x,-.50,.50) - clampf(acc.z*.006,-.08,.08)
+        goal.z += clampf(terrain.z,-.43,.43) + clampf(-acc.x*.006+yaw_rate*.028,-.13,.13)
+        goal.y += clampf(terrain.y,-.30,.26) + sin(clock*2.35)*.008
         if windup_left>0.0:
             goal.y -= .21
         if planar.length()>.1:

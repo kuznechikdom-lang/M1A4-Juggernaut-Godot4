@@ -540,22 +540,26 @@ func _unload(l: Leg,dt: float) -> void:
     l.reachable = false
     l.lift = 0.0
     var goal := _hanging(l)
-    l.flight_local = l.flight_local.lerp(body.to_local(goal.origin),1.0-exp(-tuck_rate*dt))
+    var reach: float = body.landing_reach
+    var home := _home(l)+Vector3.UP*PAD
+    var flight_goal := body.to_local(goal.origin).lerp(home,reach)
+    l.flight_local = l.flight_local.lerp(flight_goal,1.0-exp(-tuck_rate*(1.0+reach)*dt))
     l.request = Transform3D(goal.basis,body.to_global(l.flight_local))
     l.ground = l.request
 
-func reset_contacts() -> void:
+func reset_contacts(landing: bool = false) -> void:
     space = get_world_3d().direct_space_state
     up = body.global_basis.y.normalized()
     active_pair = -1
     next_pair = 0
     crawl_index = 0
     phase = 0.0
-    lateral_stance_scale = 1.0
-    room = Vector2(5,5)
+    if not landing:
+        lateral_stance_scale = 1.0
+        room = Vector2(5,5)
+        measure_width(1.0,Vector3.ZERO)
     emergency_steps = 0
     crawl = true
-    measure_width(1.0,Vector3.ZERO)
     gait_moment = Vector2.ZERO
     cadence = 0.0
     stride_blend = 0.0
@@ -568,13 +572,14 @@ func reset_contacts() -> void:
         l.flight_local = body.to_local(_hanging(l).origin)
         l.landing = l.contact if l.supported else _hanging(l)
         l.reachable = l.supported
-        l.grounded = l.supported
+        l.grounded = l.supported and not landing
         l.ground = l.landing
         l.destination = l.ground
         l.source = l.ground
         l.request = l.ground
         l.tucked = not l.reachable
-        l.foot.global_transform = l.ground
+        if not landing:
+            l.foot.global_transform = l.ground
         l.swinging = false
         l.lift = 0.0
 
@@ -644,31 +649,31 @@ func _plant_target(l: Leg,velocity: Vector3,yaw_rate: float,duration: float,dt: 
     var horizon := duration-dt
     var coasting := velocity.length()>.08
     var resting := _home(l)
-    var aim := resting
+    var plant := resting
     var compressed := 1.0-smoothstep(.55,1.0,lateral_stance_scale)
     var future := Basis(up,yaw_rate*horizon)*body.global_basis
     var pivot := body.global_position+velocity*horizon
     if coasting:
         var lead := (body.global_basis.transposed()*velocity*support_time*.5).limit_length(lerpf(.58,.23,compressed))
-        aim.x *= 1.0-.12*stride_blend*(1.0-compressed)
-        aim += lead
+        plant.x *= 1.0-.12*stride_blend*(1.0-compressed)
+        plant += lead
     if absf(yaw_rate)>.05 and not turning:
         # Predict the landing frame plus half a stance, capped so each
         # complete turn step transfers between the two angular extremes.
         var anticipation := clampf(yaw_rate*support_time*.5,-.34,.34)
-        aim = Basis(Vector3.UP,anticipation)*aim
+        plant = Basis(Vector3.UP,anticipation)*plant
     var side := signf(l.a.x)
     if turning:
         var sign_turn := signf(yaw_rate)*side*signf(l.d.z)
-        aim = _radial(l,45.0-14.0*sign_turn,1.82)
-    aim.x = side*clampf(aim.x*side,.72,_side_limit(l))
+        plant = _radial(l,45.0-14.0*sign_turn,1.82)
+    plant.x = side*clampf(plant.x*side,.72,_side_limit(l))
     var signs := Vector3(side,1,signf(l.d.z))
     var rest_hip := l.a+Vector3.UP*float(body.spring.y)
-    aim.y = PAD
-    aim = rest_hip+_workspace(l,(aim-rest_hip)*signs,STEP_REACH)*signs
-    aim.y = 0.0
+    plant.y = PAD
+    plant = rest_hip+_workspace(l,(plant-rest_hip)*signs,STEP_REACH)*signs
+    plant.y = 0.0
     var hip := pivot+future*rest_hip
-    l.landing = sample_ground(l,pivot+future*aim,Transform3D(future,pivot))
+    l.landing = sample_ground(l,pivot+future*plant,Transform3D(future,pivot))
     if not l.reachable:
         return
     # Landing probes may have selected an alternate tread. Bound it again
@@ -790,7 +795,9 @@ func update_contacts(dt: float,planar: Vector3,yaw_rate: float,ratio: float,airb
             l.ground = l.contact
             l.request = l.contact
             var recovery := l.foot.global_position.move_toward(l.contact.origin,dt*11.0)
-            l.request.origin = _guard(hip_world(l),recovery)
+            # The knee can clear a lip that cuts the straight hip-to-toe
+            # chord. Sweep the pad's motion and let solve() check each link.
+            l.request.origin = _guard(l.foot.global_position,recovery)
         elif is_instance_valid(l.platform):
             l.ground = l.platform.global_transform*l.platform_local
             l.request = l.ground
@@ -803,7 +810,10 @@ func update_contacts(dt: float,planar: Vector3,yaw_rate: float,ratio: float,airb
     # Input drives the clock even if motion is blocked. Actual translation
     # is only used to predict a reachable landing, never to advance phase.
     var prediction := planar.lerp(commanded,.24) if not commanded.is_zero_approx() else planar
-    if not moving:
+    # Let the planted suspension settle. Re-planning an idle stride on a
+    # split level can alternate between two equally reachable treads.
+    var idle := effort<.001 and planar.length_squared()<.001 and stride_blend<.01
+    if not moving and not idle:
         var blocked := commanded.length()>.45 and planar.length()<.22
         _schedule(prediction,yaw_rate,dt,effort,blocked)
     if absf(yaw_rate)>.16 and commanded.length()>.1:
@@ -1071,22 +1081,24 @@ func align_piston(l: Leg) -> void:
     aim(l.barrel, l.axis, end-start, start)
     aim(l.rod, -l.axis, start-end, end)
 
-# Fit a support plane to the four contacts without including swing arc height.
-# x = pitch, y = support elevation, z = roll. Fit in the local support frame.
+# A confirmed sole is the primary sample. A ray under an unloaded pad
+# may guide the suspension down to a lower tread, but never carries weight.
 func support() -> Vector3:
     var contacts: Array[Vector3] = []
     var center := Vector3.ZERO
     for l in limbs:
-        var p := body.to_local(l.foot.global_position - l.ground.basis.y * PAD)
-        if not l.grounded or l.swinging:
+        if l.swinging or not l.supported:
             continue
-        p.y = clampf(p.y,-.6,.7)
-        contacts.append(p)
-        center += p
-    if contacts.size()<2:
+        var sole := l.foot.global_position-l.ground.basis.y*PAD
+        if not l.grounded:
+            if l.tucked:
+                continue
+            sole = l.contact.origin-l.contact.basis.y*PAD
+        var point: Vector3 = body.to_local(sole)
+        contacts.append(point)
+        center += point
+    if contacts.is_empty():
         return Vector3.ZERO
-    if contacts.size()==2:
-        return Vector3(0,clampf(center.y*.5,-.16,.22),0)
     center /= contacts.size()
     var xx := 0.0
     var zz := 0.0
@@ -1100,7 +1112,38 @@ func support() -> Vector3:
         xz += d.x*d.z
         xy += d.x*d.y
         zy += d.z*d.y
-    var denom := maxf(xx*zz - xz*xz,0.01)
-    var sx := (xy*zz - zy*xz)/denom
-    var sz := (zy*xx - xy*xz)/denom
-    return Vector3(-atan(sz),clampf(center.y - center.x*sx - center.z*sz,-.32,.34),atan(sx))
+    # Regularized least squares also gives the measured component of
+    # slope along a two-foot support line during a diagonal transfer.
+    xx += .012
+    zz += .012
+    var denom := xx*zz-xz*xz
+    var sx := (xy*zz-zy*xz)/denom
+    var sz := (zy*xx-xy*xz)/denom
+    return Vector3(-atan(sz),center.y-center.x*sx-center.z*sz,atan(sx))
+
+# Shortest horizontal arm from the actual support perimeter to the COG.
+# A pair is a segment and a single loaded pad is a point.
+func overhang(com: Vector3,gravity_up: Vector3) -> Vector3:
+    var x := body.global_basis.x.slide(gravity_up).normalized()
+    if x.is_zero_approx():
+        x = body.global_basis.z.slide(gravity_up).normalized()
+    var z := x.cross(gravity_up)
+    var points := PackedVector2Array()
+    for l in limbs:
+        if l.grounded and l.supported and not l.swinging and not l.tucked:
+            var delta := l.foot.global_position-l.ground.basis.y*PAD-com
+            points.append(Vector2(delta.dot(x),delta.dot(z)))
+    if points.is_empty():
+        return Vector3.ZERO
+    if points.size()>=3:
+        points = Geometry2D.convex_hull(points)
+        if Geometry2D.is_point_in_polygon(Vector2.ZERO,points):
+            return Vector3.ZERO
+    var closest := points[0]
+    for i in range(1,points.size()):
+        var q := Geometry2D.get_closest_point_to_segment(Vector2.ZERO,points[i-1],points[i])
+        if q.length_squared()<closest.length_squared():
+            closest = q
+    # Account for the finite contact patch, including on a two-pad edge.
+    var arm := -x*closest.x-z*closest.y
+    return arm.move_toward(Vector3.ZERO,.135)
