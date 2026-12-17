@@ -1,22 +1,29 @@
 extends Node3D
 ## Mono point sources. One-shots stay at the impact point, loops follow the rig.
 const SAMPLES := {
-    "step_steel": preload("res://audio/sfx/step_steel.wav"),
-    "step_sand": preload("res://audio/sfx/step_sand.wav"),
-    "dock": preload("res://audio/sfx/dock.wav"),
-    "embed": preload("res://audio/sfx/embed.wav"),
-    "recoil": preload("res://audio/sfx/recoil.wav"),
-    "armor": preload("res://audio/sfx/armor.wav"),
-    "lock": preload("res://audio/sfx/lock.wav"),
-    "launch": preload("res://audio/sfx/launch.wav"),
-    "boost": preload("res://audio/sfx/boost.wav"),
-    "blast": preload("res://audio/sfx/blast.wav"),
-    "impact": preload("res://audio/sfx/impact.wav"),
-    "servo": preload("res://audio/sfx/servo.wav"),
-    "winch": preload("res://audio/sfx/winch.wav"),
-    "slide_sand": preload("res://audio/sfx/slide_sand.wav"),
-    "slide_metal": preload("res://audio/sfx/slide_metal.wav"),
-    "hydraulics": preload("res://audio/sfx/hydraulics.wav"),
+    "step_steel": preload("res://audio/sfx/step_steel.ogg"),
+    "step_sand": preload("res://audio/sfx/step_sand.ogg"),
+    "blast": preload("res://audio/sfx/blast.ogg"),
+    "impact": preload("res://audio/sfx/impact.ogg"),
+    "recoil": preload("res://audio/sfx/recoil.ogg"),
+    "armor": preload("res://audio/sfx/armor.ogg"),
+    "lock": preload("res://audio/sfx/lock.ogg"),
+    "boost": preload("res://audio/sfx/boost.ogg"),
+    "dash": preload("res://audio/sfx/dash.ogg"),
+    "launch": preload("res://audio/sfx/launch.ogg"),
+    "dock": preload("res://audio/sfx/dock.ogg"),
+    "embed": preload("res://audio/sfx/embed.ogg"),
+    "servo": preload("res://audio/sfx/servo.ogg"),
+    "winch": preload("res://audio/sfx/winch.ogg"),
+    "slide_metal": preload("res://audio/sfx/slide_metal.ogg"),
+    "slide_sand": preload("res://audio/sfx/slide_sand.ogg"),
+    "hydraulics": preload("res://audio/sfx/hydraulics.ogg"),
+    "casing": preload("res://audio/sfx/casing.ogg"),
+    "mag_drop": preload("res://audio/sfx/mag_drop.ogg"),
+    "dry": preload("res://audio/sfx/dry.ogg"),
+    "resupply": preload("res://audio/sfx/resupply.ogg"),
+    "kick": preload("res://audio/sfx/kick.ogg"),
+    "optics": preload("res://audio/sfx/optics.ogg"),
 }
 @export_range(-35,0,1,"suffix:dB") var gain_db := -9.0
 @onready var walker := get_parent() as CharacterBody3D
@@ -46,7 +53,7 @@ func strike(id: String,point: Vector3,level: float,pitch: float=1.0) -> void:
         p = _player()
         voices.append(p)
     p.stream = SAMPLES[id]
-    p.pitch_scale = pitch*rng.randf_range(.955,1.045)
+    p.pitch_scale = pitch*rng.randf_range(.94,1.06)
     p.volume_db = gain_db+level
     p.global_position = point
     p.play()

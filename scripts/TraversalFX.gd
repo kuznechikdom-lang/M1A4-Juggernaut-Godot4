@@ -53,7 +53,7 @@ func _fade(smoke: bool) -> GradientTexture1D:
     return tex
 
 func _setup(p: GPUParticles3D,kind: String) -> void:
-    var powder := kind in ["dust","smoke"]
+    var powder := kind in ["dust","smoke","wisp"]
     var hot := kind in ["plume","flash"]
     p.emitting = false
     p.one_shot = true
@@ -63,6 +63,10 @@ func _setup(p: GPUParticles3D,kind: String) -> void:
     if kind=="dust":
         p.amount = 23
         p.lifetime = .92
+    if kind=="wisp":
+        p.lifetime = 1.9
+        p.explosiveness = .77
+        p.amount = 18
     if kind=="arc":
         p.amount = 26
     if kind=="wire":
@@ -78,6 +82,13 @@ func _setup(p: GPUParticles3D,kind: String) -> void:
     if kind=="dust":
         m.initial_velocity_min = 1.15
         m.initial_velocity_max = 3.8
+    if kind=="wisp":
+        m.spread = 28.0
+        m.initial_velocity_min = .24
+        m.initial_velocity_max = .98
+        m.turbulence_enabled = true
+        m.turbulence_noise_strength = .43
+        m.turbulence_noise_scale = 1.8
     m.scale_min = .32
     m.scale_max = 1.22
     m.color_ramp = _fade(powder)
@@ -92,6 +103,9 @@ func _setup(p: GPUParticles3D,kind: String) -> void:
         mat.billboard_keep_scale = true
         mat.vertex_color_use_as_albedo = true
         mat.albedo_color = Color(.13,.16,.18,.36) if kind=="smoke" else Color(.93,.73,.49,.39)
+        if kind=="wisp":
+            quad.size = Vector2(.42,.64)
+            mat.albedo_color = Color(.87,.89,.92,.19)
         var fade := GradientTexture2D.new()
         fade.gradient = Gradient.new()
         fade.gradient.colors = PackedColorArray([Color.WHITE,Color(1,1,1,0)])
@@ -168,6 +182,7 @@ func flash(point: Vector3,axis: Vector3,impact: bool) -> void:
     if impact:
         sound.strike("impact",point,-2.0)
     else:
+        _burst("wisp",point,axis)
         sound.strike("blast",point,-2.0)
         sound.strike("recoil",walker.hull.global_position,-7.0)
     _burst("spark" if impact else "flash",point,axis)
@@ -243,13 +258,17 @@ func _jets() -> void:
         var side := -1.0 if jet==$Thruster_L else 1.0
         jet.global_transform = hull*Transform3D(nozzle,Vector3(side*.345,.135,1.129))
 
-func boost() -> void:
+func boost(dash: bool = false) -> void:
     emissions.boost += 1
-    sound.strike("boost",walker.hull.global_position,-6.0)
-    boost_left = .245
+    sound.strike("dash" if dash else "boost",walker.hull.global_position,-6.0)
+    boost_left = .38 if dash else .245
     _jets()
     for jet: GPUParticles3D in [$Thruster_L,$Thruster_R]:
+        jet.process_material.initial_velocity_max = 18.0 if dash else 11.0
+        jet.draw_pass_1.material.set_shader_parameter("energy",4.2 if dash else 1.3)
         jet.restart()
+        if dash:
+            _light(jet.global_position,Color("#ff742c"),5.8)
         _burst("smoke",jet.global_position,jet.global_basis.y)
         _light(jet.global_position,Color("#7addff"),3.5)
 

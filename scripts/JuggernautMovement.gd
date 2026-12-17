@@ -7,10 +7,16 @@ extends CharacterBody3D
 @export_range(4, 18, .1, "suffix:m/s") var jump_force := 12.6
 @export_range(5, 50, .5) var acceleration := 24.0
 @export_range(6, 60, .5) var braking := 32.0
-@export_range(1, 15, .1, "suffix:m/s") var min_drift_entry_speed := 7.5
+@export_range(1, 15, .1, "suffix:m/s") var min_drift_entry_speed := 7.0
 @export_range(.1, 7, .1, "suffix:m/s") var min_drift_exit_speed := 3.5
 @export_range(.1, 2, .05, "suffix:rad/s") var max_drift_steer_rate := .92
-@export_range(.05, .6, .01) var drift_friction := .235
+@export_range(.05, .6, .01) var drift_friction := .265
+@export_range(1,1.15,.01) var drift_entry_gain := 1.07
+@export_range(.4,2,.05,"suffix:s") var drift_glide_time := 1.25
+@export_range(18,34,.5,"suffix:m/s") var downhill_cap := 26.0
+@export_range(1,20,.5,"suffix:s") var drift_dash_cooldown := 10.0
+@export_range(5,16,.5,"suffix:m/s") var drift_dash_speed := 12.0
+@export_range(24,36,.5,"suffix:m/s") var dash_cap := 29.0
 @export_range(.5, 6, .1) var wall_slide_drag := 2.8
 @export_range(0, 18, .5, "suffix:°") var drift_bank := 10.0
 @export_range(8, 90, 1, "suffix:m/s²") var adhesion_force := 36.0
@@ -104,6 +110,11 @@ var hydro_dip := 0.0
 var is_drifting := false
 var drift_load := 0.0
 var drift_spent := false
+var slide_elapsed := 0.0
+var slip_rearm := 0.0
+var dash_left := 0.0
+var dash_pulse := 0.0
+var dash_queued := false
 var wall_sliding := false
 var optical_speed := 0.0
 var optical_slip := 0.0
@@ -116,6 +127,10 @@ var current_zoom := 1.0
 var target_zoom := 1.0
 var saved_zoom := 6.0
 const MAGNIFICATIONS := [1.0,2.0,4.0,8.0,15.0,30.0]
+@export_group("Recoil")
+@export_range(0,12,.1,"suffix:m/s") var recoil_kick := 7.5
+@export_range(0,10,.1,"suffix:°") var recoil_pitch := 4.8
+@export_range(0,1,.01) var anchor_absorption := .83
 @export_group("Optics")
 @export_range(45,95,1,"suffix:°") var base_fov := 75.0
 @export_range(3,30,.5) var zoom_response := 14.0
@@ -150,6 +165,7 @@ func _ready() -> void:
     blade_index = skeleton.find_bone("Rear_Stabilizers")
     floor_query.collision_mask = 1
     collapse.build(self, skeleton, legs)
+    skeleton.skeleton_updated.connect(_sensor_after_modifiers)
     sensor_index = skeleton.find_bone("Part_Hull_Front_Sensor_Eye")
     elevation_index = skeleton.find_bone("Cannon_Pitch")
     # Render layer 2 is private to the exterior view. The camera may
@@ -226,10 +242,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
     elif not collapse.busy():
         if event.is_action_pressed(&"toggle_view") and chase:
             first_person = not first_person
+            if first_person:
+                $MechanicalAudio.strike("optics",hull.global_position,-17)
             free_look = false
         elif event.is_action_pressed(&"grapple_fire"):
             grapple.toggle()
         elif event.is_action_pressed(&"jump"):
+            if is_drifting and Input.is_action_pressed(&"drift") and not grapple.pulling():
+                dash_queued = dash_left<=0.0 and not wall_sliding
+                return
             _unlock()
             var boost_out: bool = grapple.pulling()
             grapple.release()
@@ -279,9 +300,9 @@ func _anchor() -> void:
         $TraversalFX.clamp_burst(l.ground.origin-l.ground.basis.y*legs.PAD,l.ground.basis.y)
 
 func _collapse() -> void:
-    first_person = false
-    current_zoom = 1.0
-    target_zoom = 1.0
+    pair_catch.clear()
+    dash_queued = false
+    dash_pulse = 0.0
     $RangeEffects.queued = false
     _unlock()
     yaw_pending = 0.0
@@ -320,6 +341,25 @@ func camera_target() -> Vector3:
     if collapse.down:
         return collapse.center_of_mass() + Vector3.UP * 0.32
     return global_position + surface_normal * (1.16 + spring.y * 0.58)
+
+func apply_recoil(direction: Vector3) -> float:
+    var gain := 1.0-anchor_absorption if anchor_locked else 1.0
+    var impulse := -direction*recoil_kick*gain
+    if not anchor_locked:
+        if adhesion_active:
+            planar += impulse.slide(surface_normal)
+            velocity = planar
+        else:
+            velocity += impulse
+        yaw_pending += randf_range(-.032,.032)
+    # The locked pads stay fixed. Only the sprung hull recoils against them.
+    var rise := deg_to_rad(recoil_pitch)*gain
+    aim_pitch = minf(deg_to_rad(28),aim_pitch+rise)
+    pitch_goal = minf(deg_to_rad(28),pitch_goal+rise*.64)
+    spring_rate += Vector3(3.75,-1.25,randf_range(-.58,.58))*gain
+    weight_offset.z += .112*gain
+    shake = .18*gain
+    return gain
 
 func _response() -> float:
     return lerpf(16.0,8.5,smoothstep(6.0,30.0,current_zoom))
@@ -360,18 +400,28 @@ func _process(dt: float) -> void:
         return
     var t := smoothstep(0.0,1.0,view_blend)
     var lens := sensor_pose
+    if collapse.busy() and in_visor and optics.current:
+        lens.basis = optics.global_basis.orthonormalized().slerp(lens.basis.orthonormalized(),1.0-exp(-26.0*dt))
     if chase:
         var outside: Camera3D = chase.camera
-        lens = outside.global_transform.interpolate_with(sensor_pose,t)
+        lens = outside.global_transform.interpolate_with(lens,t)
     var kick := maxf(optical_slip,optical_speed)
     if kick>0.0:
         var jitter := Vector3(sin(clock*107.0)+.35*sin(clock*48.1),cos(clock*131.5),0.0)
         lens.basis *= Basis.from_euler(jitter*(.00085*kick/current_zoom))
-    var magnified := rad_to_deg(2.0*atan(tan(deg_to_rad(base_fov+5.0*kick/current_zoom)*.5)/current_zoom))
+    var surge := dash_pulse if in_visor else 0.0
+    var magnified := rad_to_deg(2.0*atan(tan(deg_to_rad(base_fov+(5.0*kick+6.0*surge)/current_zoom)*.5)/current_zoom))
     optics.fov = lerpf(chase.camera.fov,magnified,t) if chase else magnified
     optics.global_transform = lens.orthonormalized().translated_local(vibration/current_zoom)
     if not optics.current:
         optics.make_current()
+
+# PhysicalBoneSimulator restores the pre-modifier pose after this signal.
+# Read the actual eye before that happens, including during the IK blend.
+func _sensor_after_modifiers() -> void:
+    if collapse.busy() and sensor_index>=0:
+        var eye := skeleton.global_transform*skeleton.get_bone_global_pose(sensor_index)
+        sensor_pose = eye.translated_local(Vector3.FORWARD*.34)
 
 func _update_sensor() -> void:
     # Front eye pivot in the imported skeleton. Its glass extends 0.281 m
@@ -400,6 +450,7 @@ func _yaw_step(dt: float) -> float:
 
 func _physics_process(dt: float) -> void:
     if collapse.down:
+        _tick_dash(dt)
         collapse.advance(dt)
         return
     var move := Vector3.ZERO
@@ -679,7 +730,63 @@ func _air_turn(dt: float) -> void:
     up_direction = surface_normal
     global_position += pod-hull.global_position
 
+@export_group("Pair landing")
+@export_range(.6,.9,.01) var pair_min_alignment := .62
+@export_range(.18,.30,.01,"suffix:s") var pair_settle_time := .24
+var pair_catch := {}
+var last_pair: Array = []
 var catch_lip := false
+
+func _begin_pair(contact: Dictionary,impact: float) -> void:
+    last_pair = contact.pair
+    var n: Vector3 = contact.normal
+    var facing := (Basis(Quaternion(global_basis.y,n))*global_basis).orthonormalized()
+    var base := hull.global_position-facing*hull.position
+    base += n*(contact.point-base).dot(n)
+    contact.target = Transform3D(facing,base)
+    contact.from = global_transform
+    contact.time = 0.0
+    contact.starts = []
+    for leg in legs.limbs:
+        contact.starts.append(leg.foot.global_transform)
+    pair_catch = contact
+    velocity = velocity.slide(n)
+    air_motion = Vector2.ZERO
+    air_manual = 0.0
+    air_speed = 0.0
+    hydro_dip = clampf(impact*.024,.13,.27)
+    spring_rate.y = -minf(4.0,impact*.39)
+    for p in contact.points.values():
+        $MechanicalAudio.strike("step_steel",p,-13.0,.86)
+
+func _settle_pair(dt: float) -> void:
+    pair_catch.time += dt
+    var t := minf(1.0,pair_catch.time/pair_settle_time)
+    var target: Transform3D = pair_catch.target
+    target.origin += velocity*dt
+    pair_catch.target = target
+    var frame: Transform3D = pair_catch.from.interpolate_with(target,1.0-pow(1.0-t,2.4))
+    global_basis = frame.basis.orthonormalized()
+    surface_normal = global_basis.y
+    up_direction = surface_normal
+    _slide(frame.origin-global_position)
+    legs.brace_landing(pair_catch,target,t)
+    suspension(dt,Vector3.ZERO,0.0)
+    legs.solve(dt)
+    grounded_legs = legs.grounded_legs
+    if t>=1.0:
+        pair_catch.clear()
+        _survey()
+        if footprint_count>=3:
+            _land(target.basis.y,0.0,false)
+            legs.solve(dt)
+            grounded_legs = legs.grounded_legs
+        else:
+            detach_time = .18
+            velocity -= gravity_up*.8
+    $RangeEffects.advance(dt)
+    grapple.pose(dt)
+    _update_sensor()
 
 # Require three local-down rays on a climbable surface or the grapple plane.
 func _catch_surface(grapple_normal: Vector3 = Vector3.ZERO) -> bool:
@@ -771,7 +878,12 @@ func _air_move(dt: float,input: Vector3,speed: float) -> void:
     # Let the player finish an inversion before passive righting resumes.
     var steering := air_manual>0.0 or air_motion.length_squared()>.0004
     var alignment := global_basis.y.dot(gravity_up)
-    var off_axis: bool = alignment<.25 or (alignment<.8 and impact>=collapse.crash_speed)
+    if not rolling and detach_time<=0.0 and impact>0.0 and alignment>=pair_min_alignment and alignment<.94:
+        var contact: Dictionary = legs.landing_pair(impact,dt)
+        if not contact.is_empty():
+            _begin_pair(contact,impact)
+            return
+    var off_axis: bool = alignment<.55 or (alignment<pair_min_alignment and impact>=collapse.crash_speed)
     # A powered foot-first approach may touch the lip before the third
     # pad reaches a climbable ceiling. Only a three-pad survey can attach.
     if not rolling and not catch_lip and off_axis and detach_time<=0.0 and collapse.will_hit(velocity*dt):
@@ -856,7 +968,27 @@ func _drift_state() -> void:
         drift_spent = true
     is_drifting = wall_sliding or (not drift_spent and (was_sliding or planar.length()>min_drift_entry_speed))
 
+    if is_drifting and not was_sliding:
+        slide_elapsed = 0.0
+        if not wall_sliding and slip_rearm<=0.0:
+            planar *= drift_entry_gain
+            slip_rearm = drift_glide_time
+
+func _tick_dash(dt: float) -> void:
+    dash_pulse = maxf(0.0,dash_pulse-dt*2.35)
+    dash_left = 0.0 if dash_left<=dt+.000001 else dash_left-dt
+
+func _dash() -> void:
+    var forward := -global_basis.z.slide(surface_normal).normalized()
+    var axis := planar.normalized().lerp(forward,.28).normalized()
+    planar = (planar+axis*drift_dash_speed).limit_length(dash_cap)
+    dash_left = drift_dash_cooldown
+    dash_pulse = 1.0
+    $TraversalFX.boost(true)
+    spring_rate.y += .44
+
 func _coast(dt: float, input_axis: float) -> float:
+    slide_elapsed += dt
     var turn := clampf(_yaw_step(dt)-input_axis*max_drift_steer_rate,-max_drift_steer_rate,max_drift_steer_rate)
     var gravity_vec := -gravity_up*GRAVITY
     var downhill := gravity_vec.slide(surface_normal)
@@ -871,7 +1003,9 @@ func _coast(dt: float, input_axis: float) -> float:
         return 0.0
     var surface: String = $TraversalFX.surface_at($BellyFeeler.get_collider())
     var friction := drift_friction*float({"sand":1.28,"metal":.86}.get(surface,1.0))
-    planar = planar.rotated(surface_normal,turn*dt)+downhill*dt
+    friction *= lerpf(.095,1.0,smoothstep(drift_glide_time,drift_glide_time+1.15,slide_elapsed))
+    var cap := lerpf(downhill_cap,dash_cap,dash_pulse)
+    planar = (planar.rotated(surface_normal,turn*dt)+downhill*dt).limit_length(cap)
     planar = planar.move_toward(Vector3.ZERO,dt*friction*absf(gravity_vec.dot(surface_normal)))
     return turn
 
@@ -887,6 +1021,11 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
         turn_input = 0.0
         skeleton.reset_bone_poses()
     clock += dt
+    slip_rearm = maxf(0.0,slip_rearm-dt)
+    _tick_dash(dt)
+    if not pair_catch.is_empty():
+        _settle_pair(dt)
+        return
     grapple.begin_tick(dt)
     aim_pitch = lerpf(aim_pitch,pitch_goal,1.0-exp(-_response()*dt))
     stance_height_ratio = lerpf(stance_height_ratio,stance_goal,1.0-exp(-8.0*dt))
@@ -925,6 +1064,9 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
             _collapse()
             return
         _lose_support()
+    if dash_queued and is_drifting and dash_left<=0.0 and not wall_sliding:
+        _dash()
+    dash_queued = false
     if jump_queued and adhesion_active:
         if surface_normal.y<.6:
             _take_off(true)
@@ -972,6 +1114,9 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
             air_frame = (air_frame*turn).orthonormalized()
         _air_move(dt,direction,top_speed)
         if collapse.down:
+            return
+        if not pair_catch.is_empty():
+            _settle_pair(dt)
             return
     var change := (global_basis*before_turn.transposed()).orthonormalized().get_rotation_quaternion()
     body_spin = (change.get_axis()*change.get_angle()/dt).limit_length(12.0) if change.get_angle()>.0001 else Vector3.ZERO

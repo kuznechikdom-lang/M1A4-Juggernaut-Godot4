@@ -560,6 +560,50 @@ func _unload(l: Leg,dt: float) -> void:
     l.request = Transform3D(goal.basis,body.to_global(l.flight_local))
     l.ground = l.request
 
+# A catch needs two neighbouring pads on the same local plane. Do not
+# grant adhesion from the centre ray or from a diagonal pair.
+func landing_pair(down_speed: float,dt: float) -> Dictionary:
+    var vertical: Vector3 = body.gravity_up
+    var candidates := {}
+    for i in limbs.size():
+        var l := limbs[i]
+        var toe := l.foot.global_position
+        var hit := line_hit(toe+vertical*.25,toe-vertical*(PAD+.075+down_speed*dt))
+        if hit.is_empty() or hit.normal.dot(vertical)<MIN_DOT:
+            continue
+        if hip_world(l).distance_to(hit.position)>l.span+.32:
+            continue
+        candidates[i] = hit
+    for pair in [[0,1],[2,3],[0,2],[1,3]]:
+        if not candidates.has(pair[0]) or not candidates.has(pair[1]):
+            continue
+        var a: Dictionary = candidates[pair[0]]
+        var b: Dictionary = candidates[pair[1]]
+        if a.normal.dot(b.normal)<.94 or absf((a.position-b.position).dot(a.normal))>.24:
+            continue
+        return {"pair":pair,"normal":(a.normal+b.normal).normalized(),"point":(a.position+b.position)*.5,
+            "points":{pair[0]:a.position,pair[1]:b.position}}
+    return {}
+
+func brace_landing(catch_data: Dictionary,frame: Transform3D,progress: float) -> void:
+    up = frame.basis.y
+    survey(frame)
+    active_pair = -1
+    for i in limbs.size():
+        var l := limbs[i]
+        l.tucked = false
+        l.swinging = false
+        if i in catch_data.pair:
+            var pad: Vector3 = catch_data.points[i]+up*PAD
+            l.supported = true
+            l.ground = Transform3D(frame.basis,pad)
+            l.request = l.ground
+        elif l.supported:
+            l.ground = l.contact
+            l.request = catch_data.starts[i].interpolate_with(l.ground,smoothstep(.04,.93,progress))
+        else:
+            l.request = _hanging(l)
+
 func reset_contacts(landing: bool = false) -> void:
     space = get_world_3d().direct_space_state
     up = body.global_basis.y.normalized()

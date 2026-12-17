@@ -6,6 +6,11 @@
 
 [ext_resource type="Script" path="res://scripts/ShowcaseWing.gd" id="4_east"]
 
+[ext_resource type="Script" path="res://scripts/AmmoResupplyStation.gd" id="5_depot"]
+
+[sub_resource type="BoxShape3D" id="DepotZone"]
+size = Vector3(5.4, 3.8, 6.4)
+
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
 sky_top_color = Color(0.34, 0.61, 0.94, 1)
 sky_horizon_color = Color(0.83, 0.915, 0.985, 1)
@@ -4877,3 +4882,13 @@ cast_shadow = 0
 
 [node name="CombatDriftShowcase" type="Node3D" parent="."]
 script = ExtResource("4_east")
+
+[node name="AmmoResupplyStation" type="Area3D" parent="." groups=["ammo_depot"]]
+position = Vector3(-11, 0, 17)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("5_depot")
+
+[node name="ServiceZone" type="CollisionShape3D" parent="AmmoResupplyStation"]
+position = Vector3(0.55, 1.65, 0)
+shape = SubResource("DepotZone")

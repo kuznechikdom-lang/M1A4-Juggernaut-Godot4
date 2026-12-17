@@ -1,8 +1,8 @@
 extends Node
 ## One owner for each joint. The powered contacts and the Jolt links are mutually exclusive.
 @export_range(.1,1.0,.01) var settle_speed := .35
-@export_range(.1,2.0,.05) var settle_time := .9
-@export_range(.15,1.2,.05) var blend_time := .45
+@export_range(.1,2.0,.05) var settle_time := .30
+@export_range(.15,1.2,.05) var blend_time := .25
 @export_range(4,20,.5) var crash_speed := 8.0
 const WORLD := 1 | 8
 const FALLEN := 16
@@ -18,7 +18,9 @@ var down := false
 var recovery_left := 0.0
 var core: int
 var keel: int
+var magazine_shape: CollisionShape3D
 var total_mass := 0.0
+var kick_count := 0
 var quiet := 0.0
 var elapsed := 0.0
 var avg_bone_speed := 0.0
@@ -60,7 +62,7 @@ func build(owner_body: CharacterBody3D, rig: Skeleton3D, legs: Node) -> void:
     box(hull,Vector3(.83,.23,1.1),Vector3(0,.61,.12))
     var top := link(skeleton.find_bone("Cannon_Pitch"),Vector3(0,.01,.46),880,2)
     box(top,Vector3(.74,1.16,2.22),Vector3(0,-.024,-.032))
-    box(top,Vector3(.56,.68,.66),Vector3(0,-.8,.58))
+    magazine_shape = box(top,Vector3(.56,.68,.66),Vector3(0,-.8,.58))
     var rail := link(skeleton.find_bone("Barrel_Recoil"),Vector3(0,0,-1.67),425,1)
     box(rail,Vector3(.49,.70,1.54),Vector3(0,.059,.60))
     box(rail,Vector3(.3,.34,1.40),Vector3(0,0,-.87))
@@ -92,7 +94,7 @@ func build(owner_body: CharacterBody3D, rig: Skeleton3D, legs: Node) -> void:
     follower.active = false
     skeleton.add_child(follower)
 
-func box(pb: PhysicalBone3D,size: Vector3,offset: Vector3) -> void:
+func box(pb: PhysicalBone3D,size: Vector3,offset: Vector3) -> CollisionShape3D:
     var shape := BoxShape3D.new()
     shape.size = size
     shape.margin = .005
@@ -100,6 +102,7 @@ func box(pb: PhysicalBone3D,size: Vector3,offset: Vector3) -> void:
     shell.shape = shape
     shell.position = offset
     pb.add_child(shell)
+    return shell
 
 func segment(i: int,axis: Vector3,radius: float,kg: float,cone: float) -> void:
     var pb := link(i,axis*.5,kg,cone)
@@ -149,6 +152,8 @@ func will_hit(motion: Vector3) -> bool:
         var pb: PhysicalBone3D = links[i]
         var frame := skeleton.global_transform*skeleton.get_bone_global_pose(i)*pb.body_offset
         for shell: CollisionShape3D in pb.get_children():
+            if shell.disabled:
+                continue
             sweep.shape = shell.shape
             sweep.transform = frame*shell.transform
             sweep.motion = Vector3.ZERO
@@ -169,6 +174,7 @@ func cut_power(momentum: Vector3,spin: Vector3) -> void:
     quiet = 0.0
     elapsed = 0.0
     foot_contacts = 0
+    kick_count = 0
     plants.clear()
     last_speed.clear()
     actor.hull.disabled = true
@@ -305,40 +311,35 @@ func _stand(dt: float,hull: PhysicalBone3D) -> void:
         pad.apply_central_impulse(impulse)
         forces -= impulse
     hull.apply_central_impulse(forces)
-    var blade: PhysicalBone3D = links[keel]
-    var skid := _floor(blade.global_position,.05,.38)
-    if not skid.is_empty():
-        supports.append(blade)
-    if stage==Stage.BRACE and elapsed>=.32 and not supports.is_empty():
+    if stage==Stage.BRACE and elapsed>=.075 and foot_contacts>=2:
         stage = Stage.PUSH
         elapsed = 0.0
-    if stage!=Stage.PUSH or supports.is_empty():
+        kick_count += 1
+        actor.get_node("MechanicalAudio").strike("kick",center,-7.0)
+        for i in 2:
+            var pad := supports[i]
+            var point: Vector3 = _floor(pad.global_position,.1,.48).get("position",pad.global_position)
+            actor.get_node("TraversalFX").clamp_burst(point,up)
+    if stage!=Stage.PUSH:
         return
-    # Position the centre of pressure under the side being lifted. The
-    # support impulse acts at the planted pads, never in free fall.
-    var axis := hull.global_basis.y.cross(up)
-    var angle := acos(clampf(alignment,-1,1))
-    if alignment<-.94:
-        axis = heading.z*lift_side
-    var correction := axis.normalized()*minf(32.0,angle*35.0)-hull.angular_velocity.slide(up)*6.5
-    var arm := up.cross(correction)*.055
-    var support_accel := clampf(gravity+(lerpf(1.34,.87,smoothstep(.15,.83,alignment))-rise)*48.0-hull.linear_velocity.dot(up)*10.0,0.0,25.0)
-    if alignment<.75:
-        support_accel = maxf(support_accel,gravity*.92)
-    var push := up*support_accel*total_mass*dt*smoothstep(0.0,.22,elapsed)
-    # Each planted jack takes a share of the downward reaction. Prefer
-    # jacks under the roll lever, including the rear skid when it bears load.
-    var weights := PackedFloat32Array()
-    var total := 0.0
-    for jack in supports:
-        var w := clampf(1.0+(jack.global_position-center).dot(arm),.2,2.4)
-        weights.append(w)
-        total += w
-    for i in supports.size():
-        var preload_limit := supports[i].mass*gravity*dt*3.0
-        supports[i].apply_central_impulse((-push*(weights[i]/total)).limit_length(preload_limit))
-    hull.apply_impulse(push,arm.limit_length(1.7))
-    if elapsed>=.23 and alignment>.78 and foot_contacts==4 and hull.angular_velocity.length()<.8 and avg_bone_speed<1.1:
+    # Compress the two loaded hydraulic struts. Apply a roll couple only
+    # while the stroke has a ray-confirmed foothold and actual Jolt support.
+    if foot_contacts>0 and alignment<.9:
+        var axis := hull.global_basis.y.cross(up)
+        if alignment<-.95:
+            axis = heading.z*lift_side
+        axis = axis.normalized()
+        var angle := acos(clampf(alignment,-1,1))
+        var speed := minf(9.5,angle*11.0)
+        var demand := (axis*speed-hull.angular_velocity.slide(up)).limit_length(6.0)
+        var impulse := demand*dt*81000.0
+        var strength := minf(1.0,elapsed/.045+.25)
+        var count := mini(foot_contacts,2)
+        for i in count:
+            var pad := supports[i]
+            pad.apply_central_impulse(-up*pad.mass*dt*55.0*strength)
+        PhysicsServer3D.body_apply_torque_impulse(hull.get_rid(),impulse*strength)
+    if alignment>.80 and elapsed>=.09 and rise<2.1:
         var frame := Transform3D(_heading(),ground.position)
         frame.origin -= frame.basis.z*.086
         for offset in [0.0,.13,.26]:
@@ -364,6 +365,7 @@ func restart(frame: Transform3D) -> void:
         skeleton.set_bone_global_pose(i,skeleton.global_transform.affine_inverse()*world_pose[i])
         cached_pose[i] = skeleton.get_bone_pose(i).orthonormalized()
     for leg in follower.legs.limbs:
+        follower.legs.align_piston(leg)
         pad_start[leg.toe] = skeleton.get_bone_global_pose(leg.toe)
     down = false
     recovery_left = blend_time
@@ -401,6 +403,10 @@ func blend_back(dt: float) -> void:
     for i in cached_pose:
         var start: Transform3D = cached_pose[i]
         skeleton.set_bone_pose(i,start.interpolate_with(skeleton.get_bone_pose(i),t))
+    # Fold the skid tips clear of a ledge during the handoff.
+    var skid := skeleton.get_bone_pose(keel)
+    skid.basis *= Basis(Vector3.RIGHT,.065*sin(PI*t))
+    skeleton.set_bone_pose(keel,skid)
     for leg in follower.legs.limbs:
         var foot := _pad_path(pad_start[leg.toe],targets[leg.toe],t)
         var a := skeleton.get_bone_global_pose(leg.upper).origin

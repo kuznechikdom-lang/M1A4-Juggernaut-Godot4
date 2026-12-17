@@ -1,0 +1,80 @@
+XM2 Traversal Lab  /  Sound effects
+
+The effects in audio/sfx/ use excerpts from the works below. The source
+numbers also appear in HOW_TO_SWAP_SFX.md. Keep the attribution, source
+links, license notices and modification notes with game distributions.
+
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+CC0 1.0    https://creativecommons.org/publicdomain/zero/1.0/
+
+Edits to all source material include selection, trimming, conversion to
+mono, gain staging, EQ, envelope shaping, loudness adjustment and Ogg
+Vorbis encoding. Some excerpts were slowed, sped up, layered, offset or
+crossfaded for looping. Freesound excerpts came from public HQ previews.
+The OpenGameArt sample came from the downloadable pack. No endorsement
+by the original creators is implied.
+
+[1] 50 CC0 Sci-Fi SFX (beep_01.ogg)
+    by rubberduck  /  CC0 1.0
+    https://opengameart.org/content/50-cc0-sci-fi-sfx
+    Used in optics.ogg
+
+[2] cannon.mp3
+    by Kneeling  /  CC0 1.0
+    https://freesound.org/people/Kneeling/sounds/448002/
+    Used in blast.ogg, impact.ogg, dash.ogg
+
+[3] Heavy Robot Footsteps
+    by Artem_Zaitsev  /  CC0 1.0
+    https://freesound.org/people/Artem_Zaitsev/sounds/837389/
+    Used in step_steel.ogg, step_sand.ogg, blast.ogg, recoil.ogg, armor.ogg, lock.ogg, embed.ogg, mag_drop.ogg, kick.ogg
+
+[4] Foley_Ammo_Bullet_Shell_Concrete_Drop_Sequence_Mono.wav
+    by Nox_Sound  /  CC0 1.0
+    https://freesound.org/people/Nox_Sound/sounds/490309/
+    Used in armor.ogg, embed.ogg, casing.ogg
+
+[5] Metal Scraping.wav
+    by Doctor_Jekyll  /  CC BY 4.0
+    https://freesound.org/people/Doctor_Jekyll/sounds/254064/
+    Used in slide_metal.ogg
+
+[6] Experimental_Explosion_8
+    by SignatureSoundsOrg  /  CC0 1.0
+    https://freesound.org/people/SignatureSoundsOrg/sounds/869468/
+    Used in blast.ogg, impact.ogg, boost.ogg
+
+[7] Taurus G2c Magazine Release
+    by NoonerBear  /  CC0 1.0
+    https://freesound.org/people/NoonerBear/sounds/589845/
+    Used in recoil.ogg, dock.ogg, mag_drop.ogg, dry.ogg, optics.ogg
+
+[8] ropeway_car_door_unlatch.wav
+    by Mihacappy  /  CC0 1.0
+    https://freesound.org/people/Mihacappy/sounds/868290/
+    Used in step_steel.ogg, armor.ogg, lock.ogg, embed.ogg, mag_drop.ogg, resupply.ogg
+
+[9] Assault Rifle Reload
+    by qubodup  /  CC0 1.0
+    https://freesound.org/people/qubodup/sounds/815879/
+    Used in recoil.ogg, lock.ogg, launch.ogg, dock.ogg, dry.ogg, resupply.ogg
+
+[10] jet_engine.wav
+    by minian89  /  CC0 1.0
+    https://freesound.org/people/minian89/sounds/152509/
+    Used in boost.ogg, dash.ogg, launch.ogg, servo.ogg, winch.ogg, slide_metal.ogg, slide_sand.ogg, kick.ogg
+
+[11] metal scrape 2.wav
+    by BehanSean  /  CC0 1.0
+    https://freesound.org/people/BehanSean/sounds/422437/
+    Used in step_sand.ogg, slide_metal.ogg, slide_sand.ogg
+
+[12] metal cable rub.wav
+    by Huggy13ear  /  CC BY 4.0
+    https://freesound.org/people/Huggy13ear/sounds/138972/
+    Used in winch.ogg, hydraulics.ogg
+
+[13] starwars_inspired_andor_interrogation_room_door_opening_and_closing_sound_06262025
+    by Artninja  /  CC BY 4.0
+    https://freesound.org/people/Artninja/sounds/813566/
+    Used in boost.ogg, dash.ogg, launch.ogg, servo.ogg, hydraulics.ogg, resupply.ogg, kick.ogg

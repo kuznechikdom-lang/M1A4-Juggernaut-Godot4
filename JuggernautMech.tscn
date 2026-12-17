@@ -227,6 +227,9 @@ script = ExtResource("7_range")
 [node name="MuzzlePoint" type="Marker3D" parent="RangeEffects"]
 position = Vector3(0, 1.68, -2.7)
 
+[node name="ShellEjectPoint" type="Marker3D" parent="RangeEffects"]
+position = Vector3(0.16, 1.68, 2.82)
+
 [node name="Collapse" type="Node" parent="."]
 script = ExtResource("4")
 

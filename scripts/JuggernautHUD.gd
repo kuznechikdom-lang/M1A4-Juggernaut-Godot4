@@ -17,6 +17,7 @@ const RANGE_M := 600.0
 var camera: Camera3D
 var legs: Node3D
 var range_fx: Node
+var station: Area3D
 var structures: Array[PhysicsBody3D] = []
 var locked: PhysicsBody3D
 var lock_range := 0.0
@@ -56,6 +57,7 @@ func _index_arena() -> void:
     var scene := get_tree().current_scene
     if not scene:
         return
+    station = get_tree().get_first_node_in_group("ammo_depot") as Area3D
     for node: PhysicsBody3D in scene.find_children("*","PhysicsBody3D",true,false):
         if node.is_in_group("radar_ignore"):
             continue
@@ -92,6 +94,7 @@ func _scan() -> void:
 
 func _physics_process(dt: float) -> void:
     var visor := $"../Visor".material as ShaderMaterial
+    visor.set_shader_parameter("dash_pulse",walker.dash_pulse if layer.visible else 0.0)
     visor.set_shader_parameter("speed_ratio",walker.optical_speed if layer.visible else 0.0)
     visor.set_shader_parameter("drift_intensity",walker.optical_slip if layer.visible else 0.0)
     if not layer.visible:
@@ -174,6 +177,13 @@ func _draw() -> void:
     _compass()
     _port()
     _starboard()
+    var service: bool = range_fx.resupply_left>0.0
+    if service or range_fx.dry_left>0.0:
+        var origin := Vector2(canvas.x*.5-184,canvas.y-124)
+        var tint := CYAN if service else AMBER
+        _plate(origin,368,57,tint)
+        _text(origin+Vector2(184,28),"RESUPPLYING 57MM MAG..." if service else "MAG EMPTY // RESUPPLY AT DEPOT",17,tint,true,true)
+        _bar(origin+Vector2(17,39),334,6,1.0-range_fx.resupply_left/range_fx.resupply_time if service else range_fx.dry_left/1.2,tint)
 
 func _frame() -> void:
     for side: float in [-1,1]:
@@ -249,10 +259,12 @@ func _port() -> void:
         _text(row+Vector2(14,23),"WIRE ANCHOR "+("L" if i==0 else "R"),15,CYAN)
         _text(row+Vector2(158,23),state,15,tint,false,true)
     lower.y += 80
+    var ready_now: bool = walker.dash_left<=0.0
+    var tone := CYAN if ready_now else AMBER
     _plate(lower,285,48)
-    _text(lower+Vector2(14,22),"THRUSTER FUEL",15,WHITE)
-    _text(lower+Vector2(225,22),"78%",16,CYAN,false,true)
-    _bar(lower+Vector2(15,30),257,8,.78,CYAN)
+    _text(lower+Vector2(14,22),"THRUST DASH:",15,WHITE)
+    _text(lower+Vector2(184,22),"READY" if ready_now else "%.1f s"%walker.dash_left,16,tone,false,true)
+    _bar(lower+Vector2(15,30),257,8,1.0-walker.dash_left/walker.drift_dash_cooldown,tone)
 
 func _radar(c: Vector2) -> void:
     var r := 114.0
@@ -288,6 +300,17 @@ func _radar(c: Vector2) -> void:
             continue
         occupied[cell] = true
         draw_circle(p,3.8 if marker==locked else 2.45,AMBER if marker==locked else Color(CYAN,.84),true,-1,true)
+    if is_instance_valid(station):
+        var offset := station.global_position-walker.global_position
+        var bearing := Vector2(offset.x,offset.z).rotated(-deg_to_rad(heading))
+        var distance := clampf(r*log(1.0+bearing.length())/log(1.0+RANGE_M),22.0,r-10.0)
+        var icon := c+(bearing.normalized() if bearing.length()>.1 else Vector2.RIGHT)*distance
+        var diamond := PackedVector2Array([icon+Vector2.UP*11,icon+Vector2.RIGHT*11,icon+Vector2.DOWN*11,icon+Vector2.LEFT*11,icon+Vector2.UP*11])
+        draw_colored_polygon(diamond.slice(0,4),INK)
+        draw_polyline(diamond,AMBER,2.4,true)
+        for col in [-3,0,3]:
+            _line(icon+Vector2(col,3),icon+Vector2(col,-4),CYAN,1.8)
+        _text(icon+Vector2(0,-15),"57",12,AMBER,true,true,true)
     draw_colored_polygon(PackedVector2Array([c+Vector2(0,-13),c+Vector2(10,11),c+Vector2(0,7),c+Vector2(-10,11)]),WHITE)
     _text(c+Vector2(0,55),"UNDERTAKER",14,WHITE,true,true,true)
     _text(c+Vector2(0,71),"(PLAYER)",13,CYAN,true,false,true)
@@ -308,15 +331,16 @@ func _starboard() -> void:
     _plate(center-Vector2(146,111),293,222)
     _matrix(center)
     var base := Vector2(x,canvas.y-321)
-    var charging: bool = range_fx.reload_left>0.0
-    var available: bool = not charging and range_fx.cooldown_left<=0.0
-    var amount: float = 1.0-range_fx.reload_left/range_fx.reload_time if charging else 1.0-range_fx.cooldown_left/range_fx.cooldown
+    var charging: bool = range_fx.resupply_left>0.0
+    var empty: bool = range_fx.ammo<=0
+    var available: bool = not empty and not charging and range_fx.cooldown_left<=0.0
+    var amount: float = 1.0-range_fx.resupply_left/range_fx.resupply_time if charging else (0.0 if empty else 1.0-range_fx.cooldown_left/range_fx.cooldown)
     _plate(base,293,110)
     _text(base+Vector2(14,27),"57mm L/75 SMOOTHBORE GUN",16,WHITE,false,true)
     _text(base+Vector2(15,52),"SHELL   /   APFSDS",15,FAINT)
     _text(base+Vector2(15,84),"AMMO",15,WHITE)
-    _text(base+Vector2(84,86),"%02d"%range_fx.ammo,28,AMBER if charging else CYAN,false,true)
-    _text(base+Vector2(127,85),"/ 20",18,WHITE)
+    _text(base+Vector2(84,86),"%02d"%range_fx.ammo,28,AMBER if charging or empty else CYAN,false,true)
+    _text(base+Vector2(127,85),"/ %02d"%range_fx.max_ammo,18,WHITE)
     var dial := base+Vector2(249,70)
     draw_arc(dial,26,-PI*.5,PI*1.5,50,TRIM,2,true)
     draw_arc(dial,22,-PI*.5,-PI*.5+TAU*maxf(.001,amount),42,CYAN if available else AMBER,4,true)
@@ -325,7 +349,7 @@ func _starboard() -> void:
         _line(dial+Vector2(-2,6),dial+Vector2(10,-7),CYAN,3)
     else:
         _bar(base+Vector2(15,96),141,6,amount,AMBER,16)
-    _text(base+Vector2(165,96),"READY" if available else ("RELOAD" if charging else "CYCLE"),13,CYAN if available else AMBER,false,true)
+    _text(base+Vector2(165,96),"READY" if available else ("FILL" if charging else ("EMPTY" if empty else "CYCLE")),13,CYAN if available else AMBER,false,true)
     base.y += 120
     for i in 2:
         var pos := base+Vector2(0,44*i)
@@ -409,7 +433,7 @@ func _sight() -> void:
         _lit(Vector2(x-side*9,0),Vector2(x-side*33,0),2.3)
     draw_set_transform(Vector2.ZERO,0,Vector2.ONE*scale_ui)
     var zoom: float = walker.current_zoom
-    var gap: float = 22.0*range_fx.pulse
+    var gap: float = 22.0*range_fx.pulse+range_fx.spread*180.0
     var title := center+Vector2(-86,194)
     _plate(title,172,35)
     _text(title+Vector2(86,24),"OPTICS  /  %.1fx"%zoom,16,CYAN,true,true)

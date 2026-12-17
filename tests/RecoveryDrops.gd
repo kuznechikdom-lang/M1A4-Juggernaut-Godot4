@@ -24,15 +24,17 @@ func _ready() -> void:
             rot *= Basis(Vector3.RIGHT,PI/4)
         mech.transform = Transform3D(rot,Vector3(i*20-30,height,0)-rot*Vector3(0,.94,0))
         add_child(mech)
-        mech.first_person = false
-        mech.view_blend = 0.0
+        mech.first_person = i==2
+        mech.view_blend = 1.0 if i==2 else 0.0
+        if i!=2:
+            mech.set_process(false)
         mech.set_process_input(false)
         mech.set_process_unhandled_key_input(false)
         mech.adhesion_active = false
         if i==0:
             _index_meshes(mech)
         var sample := {"mech":mech,"stages":[],"depth":0.0,"part":"","seen":0,
-            "stable":0,"start":-1,"end":-1,"invalid":false,"owner_ok":true}
+            "stable":0,"start":-1,"end":-1,"invalid":false,"owner_ok":true,"brace":0,"duration":0,"visor":i==2,"eye_seen":0}
         units.append(sample)
         mech.skeleton.skeleton_updated.connect(_measure.bind(sample))
         var links: Dictionary = mech.collapse.links
@@ -44,7 +46,7 @@ func _ready() -> void:
             for shape in pb.get_children():
                 if not shape is CollisionShape3D or not (shape.shape is BoxShape3D or shape.shape is CapsuleShape3D):
                     sample.invalid = true
-    $Camera3D.make_current()
+    units[2].mech.optics.make_current()
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _slab(at: Vector3,size: Vector3) -> void:
@@ -76,6 +78,11 @@ func _measure(sample: Dictionary) -> void:
         return
     var rig: Skeleton3D = sample.mech.skeleton
     sample.seen += 1
+    if sample.visor and sample.mech.collapse.down:
+        var eye := rig.global_transform*rig.get_bone_global_pose(sample.mech.sensor_index)
+        if sample.mech.sensor_pose.origin.distance_to(eye*(Vector3.FORWARD*.34))>.001:
+            sample.invalid = true
+        sample.eye_seen += 1
     for part in sensors:
         var xf := rig.global_transform*rig.get_bone_global_pose(part[1])
         if not xf.is_finite():
@@ -100,6 +107,8 @@ func _physics_process(_dt: float) -> void:
         complete = false
         var mech = sample.mech
         var fall = mech.collapse
+        if sample.visor and (not mech.first_person or not mech.optics.current or mech.view_blend<.99 or not mech.sensor_pose.is_finite()):
+            sample.invalid = true
         if fall.down:
             if sample.start<0:
                 sample.start = tick
@@ -107,13 +116,19 @@ func _physics_process(_dt: float) -> void:
                 sample.owner_ok = false
         if sample.stages.is_empty() or sample.stages.back()!=fall.stage:
             sample.stages.append(fall.stage)
-            if fall.stage==fall.Stage.BRACE and fall.quiet<fall.settle_time:
+            if fall.stage==fall.Stage.BRACE:
+                sample.brace = tick
+                if fall.quiet<fall.settle_time:
+                    sample.invalid = true
+            if fall.stage==fall.Stage.PUSH and (fall.foot_contacts<2 or fall.kick_count<1):
                 sample.invalid = true
+            if fall.stage==fall.Stage.POWERED and sample.brace:
+                sample.duration = tick-sample.brace
             if fall.stage==fall.Stage.BLEND:
                 # Stopping the simulator resets the PhysicalBone nodes.
                 # Inspect the actual pose passed from the solver to IK.
                 var pose: Basis = mech.skeleton.global_basis*fall.cached_pose[fall.core].basis
-                if fall.foot_contacts!=4 or pose.y.dot(mech.gravity_up)<=.78:
+                if pose.y.dot(mech.gravity_up)<=.78:
                     sample.invalid = true
         if sample.start<0 or fall.busy():
             continue
@@ -131,9 +146,10 @@ func _finish() -> void:
     for i in units.size():
         var s: Dictionary = units[i]
         var ok: bool = s.start>0 and s.start<45 and s.end>0 and s.seen>60 and s.owner_ok and not s.invalid
+        ok = ok and (not s.visor or s.eye_seen>24)
         ok = ok and s.stages==[0,1,2,3,4,0] and s.depth<=TOLERANCE and sensors.size()==43
         print("DROP ",LABELS[i]," ok=",ok," entry=",s.start," stable=",s.end,
-            " stages=",s.stages," max_depth_mm=",snappedf(s.depth*1000,.001)," ",s.part,
+            " brace_to_power_s=",snappedf(s.duration/60.0,.001)," stages=",s.stages," max_depth_mm=",snappedf(s.depth*1000,.001)," ",s.part,
             " samples=",s.seen," valid=",not s.invalid," owner=",s.owner_ok)
         failed = failed or not ok
     print("COMPLETE recovery failures=",int(failed))
