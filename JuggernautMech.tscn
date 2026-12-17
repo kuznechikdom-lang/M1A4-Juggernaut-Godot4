@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://scripts/RangeEffects.gd" id="7_range"]
 [ext_resource type="Script" path="res://scripts/GrappleSystem.gd" id="8_wire"]
 
+[ext_resource type="Script" path="res://scripts/MechanicalAudio.gd" id="9_audio"]
+
 [sub_resource type="SphereShape3D" id="PadProbe"]
 radius = 0.125
 
@@ -227,6 +229,9 @@ position = Vector3(0, 1.68, -2.7)
 
 [node name="Collapse" type="Node" parent="."]
 script = ExtResource("4")
+
+[node name="MechanicalAudio" type="Node3D" parent="."]
+script = ExtResource("9_audio")
 
 [node name="LimbCollision" type="Node3D" parent="."]
 

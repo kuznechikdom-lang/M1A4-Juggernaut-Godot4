@@ -40,6 +40,7 @@ func _ready() -> void:
         hide()
         set_physics_process(false)
         return
+    $"../Visor".material = $"../Visor".material.duplicate()
     camera = walker.get_node("OpticalSensor")
     legs = walker.get_node("Legs")
     range_fx = walker.get_node("RangeEffects")
@@ -90,6 +91,9 @@ func _scan() -> void:
         best = alignment
 
 func _physics_process(dt: float) -> void:
+    var visor := $"../Visor".material as ShaderMaterial
+    visor.set_shader_parameter("speed_ratio",walker.optical_speed if layer.visible else 0.0)
+    visor.set_shader_parameter("drift_intensity",walker.optical_slip if layer.visible else 0.0)
     if not layer.visible:
         scan_time = 0.0
         warn_left = 0.0
@@ -206,12 +210,13 @@ func _compass() -> void:
     _text(Vector2(cx,65),"%03d°"%posmod(roundi(heading),360),25,CYAN,true,true)
     draw_colored_polygon(PackedVector2Array([Vector2(cx-6,19),Vector2(cx+6,19),Vector2(cx,29)]),CYAN)
     var active := warn_left>0
-    var tint := AMBER if active else CYAN
+    var tint := AMBER if active or walker.is_drifting else CYAN
     _plate(Vector2(cx-169,93),338,44,tint,Color(INK,.9))
     var system := "SYSTEM READY"
     if walker.anchor_locked or walker.lock_requested:
         system = "FOOT LOCK" if walker.anchor_locked else "SEATING"
-    _text(Vector2(cx,118),"COMBAT MODE  //  "+("CAUTION" if active else system),17,tint,true,true)
+    var banner := "COMBAT MODE  //  "+("CAUTION" if active else system)
+    _text(Vector2(cx,118),"DRIFT SLIP // TRACTION LOSS" if walker.is_drifting else banner,17,tint,true,true)
     _bar(Vector2(cx-153,125),308,4,1.0,tint,36)
     if active:
         var at := Vector2(canvas.x-362,44)

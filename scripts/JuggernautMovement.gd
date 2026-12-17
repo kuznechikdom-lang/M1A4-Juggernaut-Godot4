@@ -7,7 +7,11 @@ extends CharacterBody3D
 @export_range(4, 18, .1, "suffix:m/s") var jump_force := 12.6
 @export_range(5, 50, .5) var acceleration := 24.0
 @export_range(6, 60, .5) var braking := 32.0
-@export_range(.1, .9, .01) var drift_grip := .40
+@export_range(1, 15, .1, "suffix:m/s") var min_drift_entry_speed := 7.5
+@export_range(.1, 7, .1, "suffix:m/s") var min_drift_exit_speed := 3.5
+@export_range(.1, 2, .05, "suffix:rad/s") var max_drift_steer_rate := .92
+@export_range(.05, .6, .01) var drift_friction := .235
+@export_range(.5, 6, .1) var wall_slide_drag := 2.8
 @export_range(0, 18, .5, "suffix:°") var drift_bank := 10.0
 @export_range(8, 90, 1, "suffix:m/s²") var adhesion_force := 36.0
 @export_range(0.15, 0.7, 0.01, "suffix:m") var cling_range := 0.45
@@ -92,12 +96,17 @@ var adhesion_active := true
 var grounded_legs := 0
 var detach_time := 0.0
 var flight_time := 0.0
+var boosted_flight := false
 var air_speed := 0.0
 var air_frame := Basis.IDENTITY
 var floor_query := PhysicsRayQueryParameters3D.new()
 var hydro_dip := 0.0
 var is_drifting := false
 var drift_load := 0.0
+var drift_spent := false
+var wall_sliding := false
+var optical_speed := 0.0
+var optical_slip := 0.0
 var air_motion := Vector2.ZERO
 var air_manual := 0.0
 var anchor_locked := false
@@ -212,19 +221,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
             yaw_pending = 0.0
             pitch_goal = aim_pitch
     elif event.is_action_pressed(&"ragdoll_toggle"):
-        if collapse.down:
-            _recover()
-        elif not collapse.busy():
-            first_person = false
-            _unlock()
-            yaw_pending = 0.0
-            grapple.reset()
-            legs.set_powered(false)
-            collapse.cut_power(velocity)
-            windup_left = 0.0
-            jump_queued = false
-            velocity = Vector3.ZERO
-            planar = Vector3.ZERO
+        if not collapse.busy():
+            _collapse()
     elif not collapse.busy():
         if event.is_action_pressed(&"toggle_view") and chase:
             first_person = not first_person
@@ -241,6 +239,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
                 $TraversalFX.boost()
                 spring_rate.y = 1.6
                 detach_time = .19
+                boosted_flight = true
             jump_queued = adhesion_active and windup_left<=0.0
         elif event.is_action_pressed(&"anchor_lock"):
             if anchor_locked or lock_requested:
@@ -267,6 +266,7 @@ func _anchor() -> void:
             return
     lock_requested = false
     anchor_locked = true
+    $MechanicalAudio.strike("lock",hull.global_position,-7.0)
     planar = Vector3.ZERO
     velocity = Vector3.ZERO
     shake = .085
@@ -278,12 +278,30 @@ func _anchor() -> void:
             l.platform_local = l.platform.global_transform.affine_inverse()*l.ground
         $TraversalFX.clamp_burst(l.ground.origin-l.ground.basis.y*legs.PAD,l.ground.basis.y)
 
-func _recover() -> void:
-    # The unpowered physical bones fall under world gravity.
-    var front := (-global_basis.z).slide(Vector3.UP)
-    if front.length_squared() < 0.001:
-        front = Vector3.FORWARD
-    global_basis = Basis.looking_at(front.normalized(),Vector3.UP)
+func _collapse() -> void:
+    first_person = false
+    current_zoom = 1.0
+    target_zoom = 1.0
+    $RangeEffects.queued = false
+    _unlock()
+    yaw_pending = 0.0
+    grapple.reset()
+    is_drifting = false
+    wall_sliding = false
+    adhesion_active = false
+    legs.set_powered(false)
+    collapse.cut_power(velocity,body_spin)
+    windup_left = 0.0
+    jump_queued = false
+    measured_speed = 0.0
+    grounded_legs = 0
+    velocity = Vector3.ZERO
+    planar = Vector3.ZERO
+
+func _recover(frame: Transform3D) -> void:
+    boosted_flight = false
+    collapse.restart(frame)
+    body_spin = Vector3.ZERO
     roll_progress = 1.0
     edge_slide = Vector3.ZERO
     imbalance = 0.0
@@ -291,7 +309,6 @@ func _recover() -> void:
     landing_reach = 0.0
     surface_normal = global_basis.y
     up_direction = surface_normal
-    collapse.restart()
     spring = Vector3.ZERO
     spring_rate = Vector3.ZERO
     air_speed = 0.0
@@ -334,6 +351,9 @@ func _process(dt: float) -> void:
         for mesh in exterior:
             mesh.transparency = fade if fade<1.0 else 0.0
     $HUD.visible = first_person and view_blend>=.92
+    var in_visor := first_person and view_blend>=.92
+    optical_slip = clampf(planar.length()/12.0,.38,1.0) if in_visor and is_drifting else 0.0
+    optical_speed = smoothstep(12.5,sprint_speed,measured_speed) if in_visor and speed_blend>.5 and adhesion_active else 0.0
     if view_blend<=0.0 and chase:
         if optics.current:
             chase.camera.make_current()
@@ -343,7 +363,11 @@ func _process(dt: float) -> void:
     if chase:
         var outside: Camera3D = chase.camera
         lens = outside.global_transform.interpolate_with(sensor_pose,t)
-    var magnified := rad_to_deg(2.0*atan(tan(deg_to_rad(base_fov)*.5)/current_zoom))
+    var kick := maxf(optical_slip,optical_speed)
+    if kick>0.0:
+        var jitter := Vector3(sin(clock*107.0)+.35*sin(clock*48.1),cos(clock*131.5),0.0)
+        lens.basis *= Basis.from_euler(jitter*(.00085*kick/current_zoom))
+    var magnified := rad_to_deg(2.0*atan(tan(deg_to_rad(base_fov+5.0*kick/current_zoom)*.5)/current_zoom))
     optics.fov = lerpf(chase.camera.fov,magnified,t) if chase else magnified
     optics.global_transform = lens.orthonormalized().translated_local(vibration/current_zoom)
     if not optics.current:
@@ -369,13 +393,14 @@ func _yaw_step(dt: float) -> float:
     var step := yaw_pending*(1.0-exp(-_response()*dt))
     if absf(yaw_pending)<.0001:
         step = yaw_pending
-    var speed := (4.1 if is_drifting else 2.8)*float(legs.lateral_stance_scale)
+    var speed := (max_drift_steer_rate if is_drifting else 2.8)*float(legs.lateral_stance_scale)
     step = clampf(step,-speed*dt,speed*dt)
-    yaw_pending -= step
+    yaw_pending = clampf(yaw_pending-step,-.14,.14) if is_drifting else yaw_pending-step
     return step/dt + turn_input*1.72*float(legs.lateral_stance_scale)
 
 func _physics_process(dt: float) -> void:
     if collapse.down:
+        collapse.advance(dt)
         return
     var move := Vector3.ZERO
     turn_input = 0.0
@@ -498,6 +523,7 @@ func _roll_in_flight(dt: float) -> void:
 func _take_off(launch: bool) -> void:
     _unlock()
     is_drifting = false
+    wall_sliding = false
     air_motion = Vector2.ZERO
     air_manual = 0.0
     yaw_pending = 0.0
@@ -512,6 +538,7 @@ func _take_off(launch: bool) -> void:
     tip_rate = Vector2.ZERO
     windup_left = 0.0
     flight_time = 0.0
+    boosted_flight = launch
     detach_time = .19 if launch else .06
     var front := (-global_basis.z).slide(gravity_up)
     if absf(last_surface_normal.dot(gravity_up))<=.5:
@@ -530,7 +557,7 @@ func _take_off(launch: bool) -> void:
             velocity += gravity_up*jump_force+front.normalized()*boost
         $TraversalFX.boost()
         spring_rate.y = 1.6
-    if last_surface_normal.dot(gravity_up)<-.5:
+    if last_surface_normal.dot(gravity_up)<-.5 and launch:
         _start_roll()
     planar = Vector3.ZERO
 
@@ -615,6 +642,7 @@ func _align_flight(up: Vector3,dt: float) -> void:
 
 func _land(normal: Vector3,impact: float,grab: bool) -> void:
     adhesion_active = true
+    boosted_flight = false
     roll_progress = 1.0
     imbalance = 0.0
     tip_angle = Vector2.ZERO
@@ -651,6 +679,8 @@ func _air_turn(dt: float) -> void:
     up_direction = surface_normal
     global_position += pod-hull.global_position
 
+var catch_lip := false
+
 # Require three local-down rays on a climbable surface or the grapple plane.
 func _catch_surface(grapple_normal: Vector3 = Vector3.ZERO) -> bool:
     var up := global_basis.y
@@ -670,12 +700,22 @@ func _catch_surface(grapple_normal: Vector3 = Vector3.ZERO) -> bool:
             continue
         if n.dot(up)<=.35 or (hits>0 and n.dot(sum.normalized())<.78):
             continue
-        if velocity.dot(n)>.25 and start.distance_to(hit.position)>hull.position.y+.16:
+        var skimming := boosted_flight and n.dot(up)>.85 and velocity.dot(n)<3.8
+        if not skimming and velocity.dot(n)>.25 and start.distance_to(hit.position)>hull.position.y+.16:
             continue
         center += Vector3(hit.position)
         sum += n
         hits += 1
     if hits<3:
+        if hits>0 and boosted_flight and grapple_normal.is_zero_approx():
+            var lip := sum.normalized()
+            var distance: float = (hull.global_position-center/hits).dot(lip)-hull.position.y
+            if lip.dot(up)>.85 and distance>-.2 and velocity.dot(lip)<3.8:
+                # The leading pads skim the platform until the other pair
+                # arrives. Preserve tangential motion without granting grip.
+                catch_lip = true
+                if distance<.18 and velocity.dot(lip)<0.0:
+                    velocity = velocity.slide(lip)
         return false
     var normal := sum.normalized()
     var gap := (hull.global_position-center/hits).dot(normal)-hull.position.y
@@ -716,6 +756,7 @@ func _air_move(dt: float,input: Vector3,speed: float) -> void:
     velocity -= gravity_up*GRAVITY*dt
     air_speed = velocity.y
     var impact := -velocity.y
+    catch_lip = false
     if not rolling and detach_time<=0.0 and _catch_surface():
         return
     var down_range := hull.position.y+maxf(1.12,impact*.2)
@@ -729,7 +770,15 @@ func _air_move(dt: float,input: Vector3,speed: float) -> void:
         landing_reach = smoothstep(.19,.035,gap_below/maxf(impact,3.0))
     # Let the player finish an inversion before passive righting resumes.
     var steering := air_manual>0.0 or air_motion.length_squared()>.0004
-    if not rolling and not steering and impact>=0.0 and (near_floor or flight_time>.36):
+    var alignment := global_basis.y.dot(gravity_up)
+    var off_axis: bool = alignment<.25 or (alignment<.8 and impact>=collapse.crash_speed)
+    # A powered foot-first approach may touch the lip before the third
+    # pad reaches a climbable ceiling. Only a three-pad survey can attach.
+    if not rolling and not catch_lip and off_axis and detach_time<=0.0 and collapse.will_hit(velocity*dt):
+        _collapse()
+        return
+    var level := boosted_flight or alignment>.8 or (near_floor and not off_axis)
+    if not rolling and not catch_lip and not steering and level and impact>=0.0 and (near_floor or flight_time>.36):
         _align_flight(gravity_up,dt)
     var hit := move_and_collide(velocity*dt)
     if hit:
@@ -787,7 +836,56 @@ func stance_speed() -> float:
     var ratio := stance_height_ratio
     return lerpf(low_stance_speed,1.0,ratio*2.0) if ratio<.5 else lerpf(1.0,high_stance_speed,ratio*2.0-1.0)
 
+func _drift_state() -> void:
+    var held := Input.is_action_pressed(&"drift")
+    var was_sliding := is_drifting
+    is_drifting = false
+    wall_sliding = false
+    if not held:
+        drift_spent = false
+    if not held or not adhesion_active or anchor_locked or lock_requested or collapse.busy() or grapple.pulling():
+        return
+    var alignment := surface_normal.dot(gravity_up)
+    if alignment<-.5:
+        _take_off(false)
+        roll_progress = 1.0
+        detach_time = .4
+        return
+    wall_sliding = alignment<=.5
+    if was_sliding and not wall_sliding and planar.length()<min_drift_exit_speed:
+        drift_spent = true
+    is_drifting = wall_sliding or (not drift_spent and (was_sliding or planar.length()>min_drift_entry_speed))
+
+func _coast(dt: float, input_axis: float) -> float:
+    var turn := clampf(_yaw_step(dt)-input_axis*max_drift_steer_rate,-max_drift_steer_rate,max_drift_steer_rate)
+    var gravity_vec := -gravity_up*GRAVITY
+    var downhill := gravity_vec.slide(surface_normal)
+    if wall_sliding:
+        var down := downhill.normalized()
+        var across := down.cross(surface_normal)
+        if across.dot(global_basis.x)<0.0:
+            across = -across
+        var slide := (maxf(0.0,planar.dot(down))+downhill.length()*dt)/(1.0+wall_slide_drag*dt)
+        var lateral := move_toward(planar.dot(across),-turn*1.65,4.0*dt)
+        planar = down*slide+across*lateral
+        return 0.0
+    var surface: String = $TraversalFX.surface_at($BellyFeeler.get_collider())
+    var friction := drift_friction*float({"sand":1.28,"metal":.86}.get(surface,1.0))
+    planar = planar.rotated(surface_normal,turn*dt)+downhill*dt
+    planar = planar.move_toward(Vector3.ZERO,dt*friction*absf(gravity_vec.dot(surface_normal)))
+    return turn
+
+var body_spin := Vector3.ZERO
+
 func drive(dt: float, direction: Vector3, fast: bool) -> void:
+    if collapse.down:
+        return
+    var before_turn := global_basis
+    if collapse.busy():
+        direction = Vector3.ZERO
+        fast = false
+        turn_input = 0.0
+        skeleton.reset_bone_poses()
     clock += dt
     grapple.begin_tick(dt)
     aim_pitch = lerpf(aim_pitch,pitch_goal,1.0-exp(-_response()*dt))
@@ -798,14 +896,14 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
         direction = Vector3.ZERO
         planar = Vector3.ZERO
         velocity = Vector3.ZERO
-    is_drifting = adhesion_active and not (anchor_locked or lock_requested) and Input.is_action_pressed(&"drift") and (planar.length()>.65 or not direction.is_zero_approx())
-    var fast_goal := 1.0 if fast and direction.length_squared()>.05 else 0.0
+    _drift_state()
+    var fast_goal := 1.0 if fast and not is_drifting and direction.length_squared()>.05 else 0.0
     speed_blend = move_toward(speed_blend,fast_goal,dt*3.4)
     var top_speed := minf(sprint_speed,lerpf(walk_speed,sprint_speed,speed_blend)*factor)
     legs.commanded = Vector3.ZERO
     if adhesion_active:
         _slide(legs.support_motion())
-        legs.measure_width(dt,direction*top_speed)
+        legs.measure_width(dt,planar if is_drifting else direction*top_speed)
         top_speed *= legs.lateral_stance_scale
         # A three-contact climb has one quarter-cycle per leg to move.
         var slope := surface_normal.dot(gravity_up)
@@ -821,6 +919,11 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
     var was_attached := adhesion_active
     _survey()
     if adhesion_active and footprint_count<3:
+        # Valid wall and ceiling adhesion takes precedence over world up.
+        # An unsupported pod already resting on its flank cannot drive.
+        if global_basis.y.dot(gravity_up)<.25 and not collapse.busy() and collapse.will_hit(Vector3.ZERO):
+            _collapse()
+            return
         _lose_support()
     if jump_queued and adhesion_active:
         if surface_normal.y<.6:
@@ -844,14 +947,13 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
         var old_planar := planar
         var accel := braking if desired.is_zero_approx() else acceleration
         if is_drifting:
-            var lateral := global_basis.x
-            var side_speed := move_toward(planar.dot(lateral),desired.dot(lateral),accel*drift_grip*dt)
-            var drive_speed := planar.slide(lateral).move_toward(desired.slide(lateral),accel*dt)
-            planar = (drive_speed+lateral*side_speed).limit_length(sprint_speed)
-        elif windup_left<=0.0 or desired.length_squared()>planar.length_squared():
-            planar = planar.move_toward(desired,accel*dt)
+            yaw_rate = _coast(dt,direction.dot(global_basis.x))
+            legs.commanded = planar
+        else:
+            if windup_left<=0.0 or desired.length_squared()>planar.length_squared():
+                planar = planar.move_toward(desired,accel*dt)
+            yaw_rate = _yaw_step(dt)
         local_accel = global_basis.inverse()*((planar-old_planar)/dt)
-        yaw_rate = _yaw_step(dt)
         _follow_ground(_belly(),planar,dt)
         yaw_rate = legs.check_clearance(planar,yaw_rate,dt)
         if legs.wall_blocked:
@@ -869,6 +971,10 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
             global_basis = (global_basis*turn).orthonormalized()
             air_frame = (air_frame*turn).orthonormalized()
         _air_move(dt,direction,top_speed)
+        if collapse.down:
+            return
+    var change := (global_basis*before_turn.transposed()).orthonormalized().get_rotation_quaternion()
+    body_spin = (change.get_axis()*change.get_angle()/dt).limit_length(12.0) if change.get_angle()>.0001 else Vector3.ZERO
     if not adhesion_active:
         grounded_legs = 0
     var rise := (global_position-prev).dot(surface_normal)
@@ -876,7 +982,7 @@ func drive(dt: float, direction: Vector3, fast: bool) -> void:
         spring.y -= clampf(rise,-.15,.15)
     var travel := (global_position-prev).slide(surface_normal)/dt
     var side := planar.dot(global_basis.x)
-    var slide_goal := clampf(side/6.0+yaw_rate*.18,-1.0,1.0) if is_drifting else 0.0
+    var slide_goal := clampf(side/6.0-yaw_rate*.86,-1.0,1.0) if is_drifting else 0.0
     drift_load = lerpf(drift_load,slide_goal,1.0-exp(-dt*9.0))
     legs.update_contacts(dt,travel.limit_length(sprint_speed),yaw_rate,ratio,not adhesion_active)
     suspension(dt,local_accel,yaw_rate)
@@ -936,6 +1042,9 @@ func suspension(dt: float,acc: Vector3,yaw_rate: float) -> void:
         goal.x += clampf(terrain.x,-.50,.50) - clampf(acc.z*.006,-.08,.08)
         goal.z += clampf(terrain.z,-.43,.43) + clampf(-acc.x*.006+yaw_rate*.028,-.13,.13)
         goal.z -= deg_to_rad(drift_bank)*drift_load
+        if is_drifting:
+            goal.x += clampf(planar.dot(global_basis.z)*.005,-.085,.085)
+            goal.y -= .065
         goal.y += clampf(terrain.y,-.30,.26)
         if not anchor_locked:
             goal.y += sin(clock*2.35)*.008

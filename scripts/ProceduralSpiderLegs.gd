@@ -270,7 +270,7 @@ func _side_limit(l: Leg) -> float:
 func _home(l: Leg,extension: float = stride_blend) -> Vector3:
     var neutral := l.home
     var outer := maxf(0.0,signf(l.a.x)*float(body.drift_load))
-    var brace := (.08+outer*.23) if body.is_drifting else 0.0
+    var brace := (.14+outer*.16) if body.is_drifting else 0.0
     neutral.x = signf(l.a.x)*minf(_side_limit(l),absf(l.home.x)*lateral_stance_scale+brace)
     var fore := l.d.z<0.0
     var tuck := 1.0-smoothstep(.55,1.0,lateral_stance_scale)
@@ -1115,7 +1115,7 @@ func solve(dt: float) -> void:
         if l.grounded:
             var sole := l.foot.global_position-l.ground.basis.y*PAD
             if body.is_drifting and body.planar.length()>.55:
-                body.get_node("TraversalFX").skid(l.hip,sole,l.ground.basis.y,body.planar)
+                body.get_node("TraversalFX").skid(l.hip,sole,l.ground.basis.y,body.planar,l.platform,signf(l.a.x))
             elif not planted and not body.anchor_locked:
                 body.get_node("TraversalFX").footfall(sole,l.ground.basis.y,l.platform)
             grounded_legs += 1

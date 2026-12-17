@@ -178,6 +178,7 @@ func _aim() -> void:
             w.previous = w.nodes.duplicate()
         elapsed = 0.0
         phase = Phase.FLYING
+        $"../MechanicalAudio".strike("launch",walker.hull.global_position,-6.0)
         return
 
 func _fly(w: Wire,dt: float) -> void:
@@ -381,4 +382,5 @@ func pose(dt: float) -> void:
     if drawing:
         cable.surface_end()
     elif phase==Phase.RETURNING:
+        $"../MechanicalAudio".strike("dock",walker.hull.global_position,-9.0)
         reset()

@@ -7,7 +7,7 @@ To find **East Proving Ground**, back up from spawn toward the near end of the l
 | Lane | What to try |
 | --- | --- |
 | 06 · Sand | Run over the dunes to see the suspension and dust puffs. |
-| 07 · Drift | Hold Shift, then hold Left Ctrl and steer around either painted circle. |
+| 07 · Drift | Sprint along a painted arc. Hold Left Ctrl above 7.5 m/s and carve a turn with A/D or mouse yaw. |
 | 08 · Launch | Sprint up the blue curve. Jump near the upper third, pitch the belly toward the overhang and let three feet find the surface. Press X to secure all four feet. |
 | 09 · Range | Climb onto the deck. Use B to see the optics and the four reactive game props at 50, 100, 150 and 200 m. |
 
@@ -17,11 +17,11 @@ To find **East Proving Ground**, back up from spawn toward the near end of the l
 | --- | --- |
 | WASD · Q / E | Move and strafe relative to the chassis · Turn left / right |
 | Mouse | Steer and pitch on the ground. In flight, X rolls with a little yaw and Y pitches through full rotations. |
-| Shift · Left Ctrl | Hold to sprint · Hold while moving to drift |
+| Shift · Left Ctrl | Hold to sprint · Coast on momentum, slide down a wall or release a ceiling |
 | T | Send both wire anchors toward the center of the active camera. Tap again to recall them and coast. |
 | Space | Boost out of a pull, or jump after a short crouch while grounded. Releases anchors and preserves running momentum. |
 | X | Toggle foot lock. Wait for all four feet to seat. Translation and turning stop while pitch stays available. |
-| R / F · K | Raise / lower ride height · Toggle ragdoll and recovery |
+| R / F · K | Raise / lower ride height · Cut power to test automatic recovery |
 | B · Hold C | Toggle first-person optics · Orbit the third-person camera independently |
 | Wheel | Adjust chase distance or move through 1×, 2×, 4×, 8×, 15× and 30× in first person. |
 | Right click | Toggle between 1× and the last magnification in first person. The initial setting is 6×. |
@@ -34,6 +34,20 @@ In lane 08, use **B** and aim at the blue wall below the overhang or at its unde
 
 When both heads land, the winch releases foot lock and turns the chassis toward the contacted surface. At least three feet need support for a catch. Otherwise the mech returns to free flight. **Space** during a pull adds lift while keeping lateral momentum. **T** also cancels a launch before the heads reach the surface.
 
+## Sliding and getting back up
+
+While sliding, W/S have no effect on propulsion. Projected gravity carries the mech downhill and slows it uphill. On level asphalt a full-speed slide lasts about 2.55 s. After automatic exit, release Left Ctrl to rearm. The coefficient uses the material under the belly, while each foot selects its own trail from the contact body's `surface_type` metadata or group.
+
+| Material | Friction multiplier | Contact effect |
+| --- | --- | --- |
+| Asphalt, concrete | 1.00 | Amber scrape, sparks and smoke |
+| Sand, dirt | 1.28 | Dust and a 3.6 s furrow |
+| Metal, untagged | 0.86 | White sparks and blue-to-amber tracks |
+
+In first person, sprinting above 45 km/h or drifting adds peripheral blur and sensor vibration. The lens widens by up to 5° at 1×. The effect tapers with magnification. On a wall, Left Ctrl cuts climbing power and allows a controlled descent. Releasing a ceiling with Left Ctrl lets the mech fall. Space still provides a powered jump.
+
+An unsupported side or back impact, or a hard angled landing, transfers motion to the physical bones. A secure three-foot wall or ceiling catch remains valid. Once the mech settles it braces, pushes against the ground, then blends back into IK after the hull is upright and all four feet have support. Recovery can take longer on uneven ground. K starts a fall and recovery proceeds automatically.
+
 ## Inspector defaults
 
 Select the nodes in `JuggernautMech.tscn` to persist changes. Use the **Remote** tree for temporary adjustments during a run. The controller registers missing input bindings at startup.
@@ -41,7 +55,9 @@ Select the nodes in `JuggernautMech.tscn` to persist changes. Use the **Remote**
 | Node | Setting | Defaults |
 | --- | --- | --- |
 | JuggernautController | Speed | `walk_speed` 11.0 m/s, `sprint_speed` 16.67 m/s, `jump_force` 12.6 m/s, `acceleration` 24.0 m/s², `braking` 32.0 m/s² |
-| JuggernautController | Drift | `drift_grip` 0.40, `drift_bank` 10.0° |
+| JuggernautController | Drift | `min_drift_entry_speed` 7.5 m/s, `min_drift_exit_speed` 3.5 m/s, `max_drift_steer_rate` 0.92 rad/s, `drift_friction` 0.235, `wall_slide_drag` 2.8/s, `drift_bank` 10° |
+| Collapse | Impact and recovery | `crash_speed` 8 m/s, `settle_speed` 0.35 m/s, `settle_time` 0.9 s, `blend_time` 0.45 s |
+| MechanicalAudio | Spatial effects | `gain_db` −9 dB, up to 24 simultaneous one-shots and five independent loops |
 | JuggernautController | Ground contact | `adhesion_force` 36.0 m/s², `cling_range` 0.45 m, `max_step_up` 0.56 m, `max_transition_angle` 42.0° |
 | JuggernautController | Air steering | `air_sensitivity` 0.008 rad/px, `air_yaw_mix` 0.12, `air_control` 24.0 m/s² |
 | JuggernautController | Launch and catch | `launch_push` 2.4 m/s, `wall_jump_push` 9.6 m/s, `max_grab_fall_speed` 12.0 m/s, `grab_range` 1.15 m |
@@ -61,6 +77,12 @@ Top speed is 16.67 m/s on level ground at normal ride height. The HUD uses the f
 
 The GLB contains 43 rigidly skinned pieces and 92 joints. The six additions are the left and right housing, spool and hook head, each with a separate joint under `COG_Chassis`. They add no physics bodies. The Blender source lives in `source/`, which Godot skips during import. During play, the controller drives the body suspension, leg IK, piston pairs and upper assembly. Planted feet follow the supporting surface in world space. A fast gait alternates diagonal pairs and exposed climbs use three-foot support. Foot probes check reach before each transfer. Unsupported edges and excessive stride or stance settings can still take a foot beyond its mechanical reach.
 
-The simulation uses layer 1 for the world, layer 2 for the chassis, layer 3 for the 12 powered limb bodies and the ragdoll, and layer 4 for the range props. K switches between powered movement and the physical bones. Recovery takes about 0.94 seconds.
+World geometry uses layer 1, the chassis layer 2, the 12 powered limb bodies layer 3 and range props layer 4. During a fall, 20 physical bodies on layer 5 take over. Their mask includes the world, props and other physical limbs. Connected hinge pairs and the fixed rail mount are excluded to avoid pinching at shared joints. The Jolt settings apply project-wide, with 24 velocity iterations, 16 position iterations, 3 mm penetration slop and a 0.035 continuous collision penetration fraction.
 
 Local +Y is up and −Z is forward. `arena/Course.tscn` contains the original course. The `CombatDriftShowcase` node in `TestArena.tscn` builds the east wing from `scripts/ShowcaseWing.gd` and opens two curb sections at the gate. The arena grid, heat effects and optical overlay use the three shaders in `res://shaders/`.
+
+## Sound and verification
+
+The 16 mono 48 kHz WAV files under `audio/sfx/` are original synthesized effects. Run `python tools/synthesize_sfx.py` with NumPy installed to regenerate them. Keep the adjacent import settings so the servo, winch, hydraulic and two slide beds loop. The other 11 effects play once at their event positions. There is no music track.
+
+Open `tests/RecoveryDrops.tscn` in Godot 4.8 and press **F6** to run four concurrent 5 m drops. For a second run from 7.1 m use `godot --path . res://tests/RecoveryDrops.tscn -- --high-drop`. The test monitors state transitions, collision ownership, mesh support vertices after skeleton modifiers, a 1 mm penetration tolerance, and 24 consecutive stable physics ticks after the IK handoff. It exits with a nonzero status on failure.
