@@ -1,0 +1,744 @@
+{
+  "rig": "Rig_Lowe",
+  "coordinates": "Model-local metres at bind pose, +Y up, -Z forward. Mass values estimated for gameplay.",
+  "triangles": 36318,
+  "total_mass_kg": 22223,
+  "parts": [
+    {
+      "name": "Cannon_Barrel",
+      "bone": "Cannon_Recoil",
+      "mass_kg": 644,
+      "local_center": [
+        0.0,
+        2.414,
+        -5.1175
+      ],
+      "size": [
+        0.338,
+        0.338,
+        5.759
+      ],
+      "triangles": 2000
+    },
+    {
+      "name": "Cannon_Breech_Collar",
+      "bone": "Cannon_Pitch",
+      "mass_kg": 208,
+      "local_center": [
+        0.0,
+        2.414,
+        -2.1565
+      ],
+      "size": [
+        0.682,
+        0.682,
+        0.637
+      ],
+      "triangles": 1104
+    },
+    {
+      "name": "Cannon_Fume_Extractor",
+      "bone": "Cannon_Recoil",
+      "mass_kg": 118,
+      "local_center": [
+        0.0,
+        2.414,
+        -7.658
+      ],
+      "size": [
+        0.34,
+        0.34,
+        0.692
+      ],
+      "triangles": 1344
+    },
+    {
+      "name": "Hull_Core",
+      "bone": "Hull_Core",
+      "mass_kg": 3950,
+      "local_center": [
+        0.0,
+        1.12375,
+        -0.045
+      ],
+      "size": [
+        2.16,
+        0.9725,
+        3.75
+      ],
+      "triangles": 956
+    },
+    {
+      "name": "Hull_Front_Glacis",
+      "bone": "Hull_Core",
+      "mass_kg": 1140,
+      "local_center": [
+        0.0,
+        1.355,
+        -2.28575
+      ],
+      "size": [
+        1.98,
+        1.11,
+        1.6015
+      ],
+      "triangles": 560
+    },
+    {
+      "name": "Hull_Front_Visor_Red",
+      "bone": "Hull_Core",
+      "mass_kg": 22,
+      "local_center": [
+        0.0,
+        1.56,
+        -2.768
+      ],
+      "size": [
+        1.06,
+        0.088,
+        0.072
+      ],
+      "triangles": 24
+    },
+    {
+      "name": "Hull_Rear_Block",
+      "bone": "Hull_Core",
+      "mass_kg": 970,
+      "local_center": [
+        0.0,
+        1.243,
+        1.921
+      ],
+      "size": [
+        1.86,
+        0.934,
+        1.142
+      ],
+      "triangles": 1056
+    },
+    {
+      "name": "Hull_Side_Armor_L",
+      "bone": "Hull_Core",
+      "mass_kg": 356,
+      "local_center": [
+        -1.04825,
+        1.435,
+        0.02
+      ],
+      "size": [
+        0.4865,
+        0.67,
+        3.58
+      ],
+      "triangles": 1154
+    },
+    {
+      "name": "Hull_Side_Armor_R",
+      "bone": "Hull_Core",
+      "mass_kg": 356,
+      "local_center": [
+        1.04825,
+        1.435,
+        0.02
+      ],
+      "size": [
+        0.4865,
+        0.67,
+        3.58
+      ],
+      "triangles": 1152
+    },
+    {
+      "name": "Leg_FL_Armor_Cap",
+      "bone": "Leg_FL_Tibia",
+      "mass_kg": 71,
+      "local_center": [
+        -2.140161,
+        1.87825,
+        -2.675139
+      ],
+      "size": [
+        0.634574,
+        0.3905,
+        0.624215
+      ],
+      "triangles": 168
+    },
+    {
+      "name": "Leg_FL_Coxa",
+      "bone": "Leg_FL_Coxa",
+      "mass_kg": 226,
+      "local_center": [
+        -1.07221,
+        1.118,
+        -1.410476
+      ],
+      "size": [
+        0.832157,
+        0.492,
+        0.866689
+      ],
+      "triangles": 776
+    },
+    {
+      "name": "Leg_FL_Femur",
+      "bone": "Leg_FL_Femur",
+      "mass_kg": 388,
+      "local_center": [
+        -1.585675,
+        1.502185,
+        -2.021279
+      ],
+      "size": [
+        1.091332,
+        1.059631,
+        1.186352
+      ],
+      "triangles": 332
+    },
+    {
+      "name": "Leg_FL_Knee_Joint",
+      "bone": "Leg_FL_Tibia",
+      "mass_kg": 148,
+      "local_center": [
+        -2.059772,
+        1.856,
+        -2.580315
+      ],
+      "size": [
+        0.7021,
+        0.448,
+        0.652787
+      ],
+      "triangles": 816
+    },
+    {
+      "name": "Leg_FL_Tibia",
+      "bone": "Leg_FL_Tibia",
+      "mass_kg": 476,
+      "local_center": [
+        -2.72204,
+        1.012,
+        -3.381819
+      ],
+      "size": [
+        1.535978,
+        2.024,
+        1.744981
+      ],
+      "triangles": 632
+    },
+    {
+      "name": "Leg_FR_Armor_Cap",
+      "bone": "Leg_FR_Tibia",
+      "mass_kg": 71,
+      "local_center": [
+        2.140161,
+        1.87825,
+        -2.675139
+      ],
+      "size": [
+        0.634574,
+        0.3905,
+        0.624215
+      ],
+      "triangles": 168
+    },
+    {
+      "name": "Leg_FR_Coxa",
+      "bone": "Leg_FR_Coxa",
+      "mass_kg": 226,
+      "local_center": [
+        1.07221,
+        1.118,
+        -1.410476
+      ],
+      "size": [
+        0.832157,
+        0.492,
+        0.866689
+      ],
+      "triangles": 776
+    },
+    {
+      "name": "Leg_FR_Femur",
+      "bone": "Leg_FR_Femur",
+      "mass_kg": 388,
+      "local_center": [
+        1.585675,
+        1.502185,
+        -2.021279
+      ],
+      "size": [
+        1.091332,
+        1.059631,
+        1.186352
+      ],
+      "triangles": 332
+    },
+    {
+      "name": "Leg_FR_Knee_Joint",
+      "bone": "Leg_FR_Tibia",
+      "mass_kg": 148,
+      "local_center": [
+        2.059772,
+        1.856,
+        -2.580315
+      ],
+      "size": [
+        0.7021,
+        0.448,
+        0.652787
+      ],
+      "triangles": 816
+    },
+    {
+      "name": "Leg_FR_Tibia",
+      "bone": "Leg_FR_Tibia",
+      "mass_kg": 476,
+      "local_center": [
+        2.72204,
+        1.012,
+        -3.381819
+      ],
+      "size": [
+        1.535978,
+        2.024,
+        1.744981
+      ],
+      "triangles": 632
+    },
+    {
+      "name": "Leg_ML_Armor_Cap",
+      "bone": "Leg_ML_Tibia",
+      "mass_kg": 71,
+      "local_center": [
+        -2.176507,
+        1.70225,
+        0.183941
+      ],
+      "size": [
+        0.29014,
+        0.3905,
+        0.594523
+      ],
+      "triangles": 168
+    },
+    {
+      "name": "Leg_ML_Coxa",
+      "bone": "Leg_ML_Coxa",
+      "mass_kg": 226,
+      "local_center": [
+        -1.178388,
+        1.107,
+        0.019826
+      ],
+      "size": [
+        0.869977,
+        0.492,
+        0.652854
+      ],
+      "triangles": 776
+    },
+    {
+      "name": "Leg_ML_Femur",
+      "bone": "Leg_ML_Femur",
+      "mass_kg": 388,
+      "local_center": [
+        -1.706985,
+        1.412856,
+        0.097789
+      ],
+      "size": [
+        0.667259,
+        0.886288,
+        0.494771
+      ],
+      "triangles": 332
+    },
+    {
+      "name": "Leg_ML_Knee_Joint",
+      "bone": "Leg_ML_Tibia",
+      "mass_kg": 148,
+      "local_center": [
+        -2.111859,
+        1.68,
+        0.170321
+      ],
+      "size": [
+        0.520772,
+        0.448,
+        0.745885
+      ],
+      "triangles": 816
+    },
+    {
+      "name": "Leg_ML_Tibia",
+      "bone": "Leg_ML_Tibia",
+      "mass_kg": 476,
+      "local_center": [
+        -2.534992,
+        0.924,
+        0.199712
+      ],
+      "size": [
+        0.882766,
+        1.848,
+        0.56257
+      ],
+      "triangles": 564
+    },
+    {
+      "name": "Leg_MR_Armor_Cap",
+      "bone": "Leg_MR_Tibia",
+      "mass_kg": 71,
+      "local_center": [
+        2.176507,
+        1.70225,
+        0.183941
+      ],
+      "size": [
+        0.29014,
+        0.3905,
+        0.594523
+      ],
+      "triangles": 168
+    },
+    {
+      "name": "Leg_MR_Coxa",
+      "bone": "Leg_MR_Coxa",
+      "mass_kg": 226,
+      "local_center": [
+        1.178388,
+        1.107,
+        0.019826
+      ],
+      "size": [
+        0.869977,
+        0.492,
+        0.652854
+      ],
+      "triangles": 776
+    },
+    {
+      "name": "Leg_MR_Femur",
+      "bone": "Leg_MR_Femur",
+      "mass_kg": 388,
+      "local_center": [
+        1.706985,
+        1.412856,
+        0.097789
+      ],
+      "size": [
+        0.667259,
+        0.886288,
+        0.494771
+      ],
+      "triangles": 332
+    },
+    {
+      "name": "Leg_MR_Knee_Joint",
+      "bone": "Leg_MR_Tibia",
+      "mass_kg": 148,
+      "local_center": [
+        2.111859,
+        1.68,
+        0.170321
+      ],
+      "size": [
+        0.520772,
+        0.448,
+        0.745885
+      ],
+      "triangles": 816
+    },
+    {
+      "name": "Leg_MR_Tibia",
+      "bone": "Leg_MR_Tibia",
+      "mass_kg": 476,
+      "local_center": [
+        2.534992,
+        0.924,
+        0.199712
+      ],
+      "size": [
+        0.882766,
+        1.848,
+        0.56257
+      ],
+      "triangles": 564
+    },
+    {
+      "name": "Leg_RL_Armor_Cap",
+      "bone": "Leg_RL_Tibia",
+      "mass_kg": 71,
+      "local_center": [
+        -2.155971,
+        1.87825,
+        2.60912
+      ],
+      "size": [
+        0.630163,
+        0.3905,
+        0.620374
+      ],
+      "triangles": 168
+    },
+    {
+      "name": "Leg_RL_Coxa",
+      "bone": "Leg_RL_Coxa",
+      "mass_kg": 226,
+      "local_center": [
+        -1.071361,
+        1.118,
+        1.347794
+      ],
+      "size": [
+        0.834283,
+        0.492,
+        0.865148
+      ],
+      "triangles": 776
+    },
+    {
+      "name": "Leg_RL_Femur",
+      "bone": "Leg_RL_Femur",
+      "mass_kg": 388,
+      "local_center": [
+        -1.5935,
+        1.502151,
+        1.957453
+      ],
+      "size": [
+        1.103685,
+        1.059698,
+        1.189651
+      ],
+      "triangles": 332
+    },
+    {
+      "name": "Leg_RL_Knee_Joint",
+      "bone": "Leg_RL_Tibia",
+      "mass_kg": 148,
+      "local_center": [
+        -2.075724,
+        1.856,
+        2.516115
+      ],
+      "size": [
+        0.699921,
+        0.448,
+        0.655488
+      ],
+      "triangles": 816
+    },
+    {
+      "name": "Leg_RL_Tibia",
+      "bone": "Leg_RL_Tibia",
+      "mass_kg": 476,
+      "local_center": [
+        -2.738396,
+        1.012,
+        3.301848
+      ],
+      "size": [
+        1.532122,
+        2.024,
+        1.716844
+      ],
+      "triangles": 632
+    },
+    {
+      "name": "Leg_RR_Armor_Cap",
+      "bone": "Leg_RR_Tibia",
+      "mass_kg": 71,
+      "local_center": [
+        2.155971,
+        1.87825,
+        2.60912
+      ],
+      "size": [
+        0.630163,
+        0.3905,
+        0.620374
+      ],
+      "triangles": 168
+    },
+    {
+      "name": "Leg_RR_Coxa",
+      "bone": "Leg_RR_Coxa",
+      "mass_kg": 226,
+      "local_center": [
+        1.071361,
+        1.118,
+        1.347794
+      ],
+      "size": [
+        0.834283,
+        0.492,
+        0.865148
+      ],
+      "triangles": 776
+    },
+    {
+      "name": "Leg_RR_Femur",
+      "bone": "Leg_RR_Femur",
+      "mass_kg": 388,
+      "local_center": [
+        1.5935,
+        1.502151,
+        1.957453
+      ],
+      "size": [
+        1.103685,
+        1.059698,
+        1.189651
+      ],
+      "triangles": 332
+    },
+    {
+      "name": "Leg_RR_Knee_Joint",
+      "bone": "Leg_RR_Tibia",
+      "mass_kg": 148,
+      "local_center": [
+        2.075724,
+        1.856,
+        2.516115
+      ],
+      "size": [
+        0.699921,
+        0.448,
+        0.655488
+      ],
+      "triangles": 816
+    },
+    {
+      "name": "Leg_RR_Tibia",
+      "bone": "Leg_RR_Tibia",
+      "mass_kg": 476,
+      "local_center": [
+        2.738396,
+        1.012,
+        3.301848
+      ],
+      "size": [
+        1.532122,
+        2.024,
+        1.716844
+      ],
+      "triangles": 632
+    },
+    {
+      "name": "Turret_Base_Ring",
+      "bone": "Turret_Yaw",
+      "mass_kg": 625,
+      "local_center": [
+        0.0,
+        1.774,
+        0.0
+      ],
+      "size": [
+        2.18,
+        0.408,
+        2.18
+      ],
+      "triangles": 2304
+    },
+    {
+      "name": "Turret_Cheek_Shield_L",
+      "bone": "Turret_Yaw",
+      "mass_kg": 356,
+      "local_center": [
+        -1.462,
+        2.524,
+        0.9805
+      ],
+      "size": [
+        0.564,
+        0.848,
+        3.701
+      ],
+      "triangles": 520
+    },
+    {
+      "name": "Turret_Cheek_Shield_R",
+      "bone": "Turret_Yaw",
+      "mass_kg": 356,
+      "local_center": [
+        1.462,
+        2.524,
+        0.9805
+      ],
+      "size": [
+        0.564,
+        0.848,
+        3.701
+      ],
+      "triangles": 520
+    },
+    {
+      "name": "Turret_Main_Body",
+      "bone": "Turret_Yaw",
+      "mass_kg": 3860,
+      "local_center": [
+        0.0,
+        2.33425,
+        0.41
+      ],
+      "size": [
+        3.1,
+        0.8085,
+        4.7
+      ],
+      "triangles": 512
+    },
+    {
+      "name": "Turret_Mantlet",
+      "bone": "Cannon_Pitch",
+      "mass_kg": 580,
+      "local_center": [
+        0.0,
+        2.42975,
+        -1.6055
+      ],
+      "size": [
+        1.159,
+        0.9595,
+        1.399
+      ],
+      "triangles": 1552
+    },
+    {
+      "name": "Turret_Rear_Radiator_Grille",
+      "bone": "Turret_Yaw",
+      "mass_kg": 460,
+      "local_center": [
+        0.0,
+        2.4345,
+        2.5125
+      ],
+      "size": [
+        3.329697,
+        0.723,
+        1.923
+      ],
+      "triangles": 3480
+    },
+    {
+      "name": "Turret_Top_Hatch",
+      "bone": "Turret_Yaw",
+      "mass_kg": 368,
+      "local_center": [
+        0.0,
+        2.792,
+        0.032
+      ],
+      "size": [
+        2.234,
+        0.24,
+        3.156
+      ],
+      "triangles": 1872
+    }
+  ]
+}

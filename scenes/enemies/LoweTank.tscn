@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://models/lowe/Lowe_TankType.glb" id="1_model"]
+[ext_resource type="Script" path="res://scenes/enemies/LoweDestruction.gd" id="2_actor"]
+
+[node name="LoweTank" type="Node3D"]
+script = ExtResource("2_actor")
+
+[node name="Lowe" parent="." instance=ExtResource("1_model")]
